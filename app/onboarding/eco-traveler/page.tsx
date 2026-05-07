@@ -78,8 +78,53 @@ const GOALS = [
 // ─── Step components ──────────────────────────────────────────────────────────
 
 function StepBasicInfo({ data, setData }: any) {
+    function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+            const MAX = 400;
+            const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+            setData({ ...data, photo: canvas.toDataURL('image/jpeg', 0.7) });
+            URL.revokeObjectURL(url);
+        };
+        img.src = url;
+    }
+
     return (
         <div className="space-y-5">
+            {/* Photo de profil */}
+            <div className="flex flex-col items-center gap-3">
+                <div className="relative">
+                    <div className="w-24 h-24 rounded-full bg-slate-100 border-2 border-primary/20 overflow-hidden flex items-center justify-center">
+                        {data.photo ? (
+                            <img src={data.photo} alt="Photo de profil" className="w-full h-full object-cover" />
+                        ) : (
+                            <span className="material-symbols-outlined text-slate-300 text-4xl">person</span>
+                        )}
+                    </div>
+                    <label
+                        htmlFor="photo-upload"
+                        className="absolute -bottom-1 -right-1 w-8 h-8 bg-primary rounded-full flex items-center justify-center cursor-pointer shadow-md hover:bg-primary/90 transition-colors"
+                    >
+                        <span className="material-symbols-outlined text-slate-900 text-base">photo_camera</span>
+                    </label>
+                    <input
+                        id="photo-upload"
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handlePhotoChange}
+                    />
+                </div>
+                <p className="text-xs text-slate-400 font-medium">Photo de profil (optionnel)</p>
+            </div>
+
             <div className="space-y-1.5">
                 <label className="text-sm font-bold text-slate-700 ml-1">Nom complet *</label>
                 <div className="relative">
@@ -463,8 +508,7 @@ export default function OnboardingPage() {
                     headers: { Authorization: `Bearer ${getToken()}` },
                 });
 
-                // Redirect to questionnaire
-                router.push("/eco-traveler/questionnaire");
+                router.push("/dashboard/ecovoyageur");
                 return;
             }
 
@@ -574,7 +618,7 @@ export default function OnboardingPage() {
                         <div className="text-center mt-4">
                             <button
                                 type="button"
-                                onClick={() => router.push("/eco-traveler/questionnaire")}
+                                onClick={() => router.push("/dashboard/ecovoyageur")}
                                 className="text-sm text-slate-400 hover:text-slate-600 font-medium transition-colors"
                             >
                                 Passer cette étape →

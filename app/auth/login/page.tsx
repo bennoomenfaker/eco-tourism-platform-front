@@ -124,7 +124,7 @@ export default function LoginPage() {
                       Mot de passe
                     </label>
                     <Link
-                      href="#"
+                      href="/auth/forgot-password"
                       className="text-xs font-bold text-primary hover:underline"
                     >
                       Mot de passe oublié ?

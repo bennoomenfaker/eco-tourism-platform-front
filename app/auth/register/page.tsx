@@ -10,7 +10,6 @@ export default function RegisterPage() {
   const router = useRouter();
 
   const [role, setRole] = useState<"eco_traveler" | "project" | "guide">("eco_traveler");
-  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -21,11 +20,6 @@ export default function RegisterPage() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
-
-    if (!fullName.trim()) {
-      setError("Le nom complet est requis.");
-      return;
-    }
 
     if (!email.trim()) {
       setError("L'email est requis.");
@@ -51,7 +45,6 @@ export default function RegisterPage() {
       setLoading(true);
 
       const result = await registerUser({
-        full_name: fullName,
         email,
         password,
         role,
@@ -188,28 +181,6 @@ export default function RegisterPage() {
 
               {/* Inputs */}
               <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-bold text-slate-700 ml-1" htmlFor="full_name">
-                    Nom complet
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                      <span className="material-symbols-outlined text-slate-400 text-xl">
-                        person
-                      </span>
-                    </div>
-                    <input
-                      className="w-full pl-11 pr-4 py-3.5 bg-surface-container border-none rounded-xl focus:ring-2 focus:ring-primary text-slate-900 placeholder:text-slate-400 font-medium transition-all"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      id="full_name"
-                      name="full_name"
-                      placeholder="Jean Dupont"
-                      type="text"
-                    />
-                  </div>
-                </div>
-
                 <div className="space-y-1.5">
                   <label className="text-sm font-bold text-slate-700 ml-1" htmlFor="email">
                     Email

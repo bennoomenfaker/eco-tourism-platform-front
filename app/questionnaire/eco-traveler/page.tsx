@@ -55,6 +55,13 @@ const SCORE_ICONS: Record<string, string> = {
     "Voyageur classique": "travel_explore",
 };
 
+function getScoreProfile(score: number): string {
+    if (score >= 80) return "Ambassadeur durable";
+    if (score >= 60) return "Écovoyageur engagé";
+    if (score >= 40) return "Voyageur sensible";
+    return "Voyageur classique";
+}
+
 function ScoreCard({ result }: { result: ScoreResult }) {
     const router = useRouter();
     const score = result.score_percentage;
@@ -108,7 +115,7 @@ function ScoreCard({ result }: { result: ScoreResult }) {
             <div className="w-full max-w-md p-5 bg-primary/10 rounded-2xl border border-primary/20 mb-8 text-left">
                 <p className="text-sm font-bold text-slate-700 mb-2 flex items-center gap-2">
                     <span className="material-symbols-outlined text-primary text-base">info</span>
-                    La plateforme AFRATIM utilisera vos réponses pour :
+                    La plateforme Éco-Voyage utilisera vos réponses pour :
                 </p>
                 <ul className="text-sm text-slate-600 space-y-1 font-medium">
                     <li>• Vous recommander des expériences adaptées</li>
@@ -141,17 +148,34 @@ export default function QuestionnairePage() {
         const token = localStorage.getItem("access_token");
         if (!token) { router.push("/auth/login"); return; }
 
-        apiFetch<Questionnaire>("/questionnaire/active?type=eco_traveler")
+        const attemptPromise = apiFetch<any>("/questionnaire/my-attempt", {
+            headers: { Authorization: `Bearer ${token}` },
+        }).catch(() => null);
+
+        const questionnairePromise = apiFetch<Questionnaire>("/questionnaire/active?type=eco_traveler")
             .then((q) => {
-                // Sort questions
                 q.questions.sort((a, b) => a.question_order - b.question_order);
                 q.questions.forEach((q) => {
                     q.answers.sort((a, b) => a.answer_order - b.answer_order);
                 });
-                setQuestionnaire(q);
+                return q;
             })
-            .catch(() => router.push("/dashboard/ecovoyageur"))
-            .finally(() => setLoading(false));
+            .catch(() => { router.push("/dashboard/ecovoyageur"); return null; });
+
+        Promise.all([attemptPromise, questionnairePromise]).then(([attempt, q]) => {
+            if (attempt?.score_percentage !== null && attempt?.score_percentage !== undefined) {
+                setResult({
+                    score_percentage: attempt.score_percentage,
+                    environmental_score: attempt.environmental_score ?? 0,
+                    social_score: attempt.social_score ?? 0,
+                    economic_score: attempt.economic_score ?? 0,
+                    profile: getScoreProfile(attempt.score_percentage),
+                    message: "",
+                });
+            }
+            if (q) setQuestionnaire(q);
+            setLoading(false);
+        });
     }, [router]);
 
     const getToken = () => localStorage.getItem("access_token") || "";

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Leaf } from "lucide-react";
 import { logoutUser } from "@/lib/auth";
 import { apiFetch } from "@/lib/api";
 
@@ -29,7 +30,7 @@ type EcoProfile = {
   profile_completion: number;
   is_onboarded: boolean;
 
-  // Score final + 4 composants (spec AFRATIM)
+  // Score final + 4 composants (spec Éco-Voyage)
   sustainability_score: number | null;
   score_questionnaire: number | null;  // 20%
   score_reservations: number;          // 40%
@@ -111,21 +112,18 @@ function ScoreBreakdown({ profile }: { profile: EcoProfile }) {
       weight: "40%",
       value: profile.score_reservations,
       color: "bg-blue-500",
-      sprint: "Sprint 4",
     },
     {
       label: "Feedbacks",
       weight: "20%",
       value: profile.score_feedbacks,
       color: "bg-orange-400",
-      sprint: "Sprint 8",
     },
     {
       label: "Partages",
       weight: "20%",
       value: profile.score_partages,
       color: "bg-purple-400",
-      sprint: "Sprint 7",
     },
   ];
 
@@ -139,9 +137,6 @@ function ScoreBreakdown({ profile }: { profile: EcoProfile }) {
               <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-full">
                 {c.weight}
               </span>
-              {c.sprint && (
-                <span className="text-[10px] text-slate-300 italic">{c.sprint}</span>
-              )}
             </div>
             <span className="text-xs font-extrabold text-slate-700">
               {c.value !== null && c.value !== undefined ? `${c.value}%` : "—"}
@@ -193,9 +188,9 @@ export default function EcoVoyageurDashboardPage() {
       })
         .then((p) => {
           setProfile(p);
-          if (!p?.is_onboarded) router.push("/onboarding");
+          if (!p?.is_onboarded) router.push("/onboarding/eco-traveler");
         })
-        .catch(() => router.push("/onboarding"));
+        .catch(() => router.push("/onboarding/eco-traveler"));
     } catch {
       router.push("/auth/login");
     }
@@ -222,7 +217,7 @@ export default function EcoVoyageurDashboardPage() {
         <aside className="w-72 bg-white dark:bg-slate-900 border-r border-primary/10 flex flex-col fixed h-full">
           <div className="p-6 flex flex-col h-full">
             <div className="flex items-center gap-3 mb-10">
-              <span className="material-symbols-outlined text-primary" style={{ fontSize: "2.5rem" }}>eco</span>
+              <Leaf className="text-primary w-8 h-8" />
               <h1 className="text-xl font-extrabold tracking-tight">Éco-Voyage</h1>
             </div>
 
@@ -268,7 +263,7 @@ export default function EcoVoyageurDashboardPage() {
             )}
 
             <button
-              onClick={() => router.push("/eco-traveler/questionnaire")}
+              onClick={() => router.push("/questionnaire/eco-traveler")}
               className="mt-4 w-full bg-primary hover:bg-primary/90 text-slate-900 font-bold py-3 rounded-xl transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
             >
               <span className="material-symbols-outlined">add_location_alt</span>
@@ -337,7 +332,7 @@ export default function EcoVoyageurDashboardPage() {
                   </div>
                 </div>
                 <button
-                  onClick={() => router.push("/eco-traveler/questionnaire")}
+                  onClick={() => router.push("/questionnaire/eco-traveler")}
                   className="px-5 py-2.5 bg-primary text-slate-900 font-bold rounded-xl text-sm shadow-lg shadow-primary/20 hover:-translate-y-0.5 transition-all"
                 >
                   Commencer →
@@ -391,22 +386,13 @@ export default function EcoVoyageurDashboardPage() {
                   <ScoreBreakdown profile={profile} />
                 )}
 
-                {/* Lien refaire le test */}
-                {score !== null && (
-                  <button
-                    onClick={() => router.push("/eco-traveler/questionnaire")}
-                    className="mt-3 text-xs text-primary font-bold hover:underline text-left"
-                  >
-                    Refaire le questionnaire →
-                  </button>
-                )}
               </div>
 
-              {/* Plans actifs */}
-              <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-primary/10 flex flex-col justify-between">
-                <div className="flex justify-between items-start mb-4">
+              {/* Plans partagés */}
+              <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-primary/10 flex flex-col self-start">
+                <div className="flex justify-between items-start">
                   <div>
-                    <p className="text-slate-500 text-sm font-medium">Plans actifs</p>
+                    <p className="text-slate-500 text-sm font-medium">Plans partagés</p>
                     <h3 className="text-3xl font-extrabold mt-1">
                       {profile?.plans_shared ?? 0}
                     </h3>
@@ -415,13 +401,11 @@ export default function EcoVoyageurDashboardPage() {
                     <span className="material-symbols-outlined">edit_calendar</span>
                   </div>
                 </div>
-                <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">Plans partagés</p>
-                <p className="text-xs text-slate-400 mt-3 italic">Depuis MongoDB engagement</p>
               </div>
 
               {/* Réservations */}
-              <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-primary/10 flex flex-col justify-between">
-                <div className="flex justify-between items-start mb-4">
+              <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-primary/10 flex flex-col self-start">
+                <div className="flex justify-between items-start">
                   <div>
                     <p className="text-slate-500 text-sm font-medium">Réservations</p>
                     <h3 className="text-3xl font-extrabold mt-1">
@@ -432,8 +416,6 @@ export default function EcoVoyageurDashboardPage() {
                     <span className="material-symbols-outlined">task_alt</span>
                   </div>
                 </div>
-                <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">Expériences réservées</p>
-                <p className="text-xs text-slate-400 mt-3 italic">Depuis MongoDB engagement</p>
               </div>
             </div>
 
@@ -567,12 +549,6 @@ export default function EcoVoyageurDashboardPage() {
                     </div>
                   </div>
 
-                  <button
-                    onClick={() => router.push("/eco-traveler/questionnaire")}
-                    className="w-full mt-4 py-3 rounded-xl border-2 border-primary/20 text-primary font-bold text-sm hover:bg-primary/5 transition-all"
-                  >
-                    Refaire le test →
-                  </button>
                 </div>
               </div>
 

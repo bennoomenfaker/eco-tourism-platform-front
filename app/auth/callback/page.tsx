@@ -23,25 +23,46 @@ export default function AuthCallbackPage() {
     localStorage.setItem("refresh_token", refreshToken);
     localStorage.setItem("user", user);
 
-    // Check if eco_traveler has completed onboarding
     const parsedUser = JSON.parse(user);
-    if (parsedUser.role === "eco_traveler") {
-      apiFetch<{ is_onboarded?: boolean } | null>("/eco-traveler/profile", {
+
+    const onboardingRoutes: Record<string, string> = {
+      eco_traveler: "/onboarding/eco-traveler",
+      guide: "/onboarding/guide",
+      project: "/onboarding/project-owner",
+    };
+
+    const dashboardRoutes: Record<string, string> = {
+      eco_traveler: "/dashboard/ecovoyageur",
+      guide: "/dashboard/guide",
+      project: "/dashboard/project-owner",
+    };
+
+    const profileEndpoints: Record<string, string> = {
+      eco_traveler: "/eco-traveler/profile",
+      guide: "/guide/profile",
+      project: "/project-owner/profile",
+    };
+
+    const profileEndpoint = profileEndpoints[parsedUser.role];
+    const onboardingRoute = onboardingRoutes[parsedUser.role];
+    const dashboardRoute = dashboardRoutes[parsedUser.role];
+
+    if (profileEndpoint && onboardingRoute) {
+      apiFetch<{ is_onboarded?: boolean } | null>(profileEndpoint, {
         headers: { Authorization: `Bearer ${accessToken}` },
       })
         .then((profile) => {
           if (!profile || !profile.is_onboarded) {
-            router.push("/onboarding");
+            router.push(onboardingRoute);
           } else {
-            router.push(dashboard || "/dashboard");
+            router.push(dashboard || dashboardRoute || "/dashboard");
           }
         })
         .catch(() => {
-          // No profile yet → go to onboarding
-          router.push("/onboarding");
+          router.push(onboardingRoute);
         });
     } else {
-      router.push(dashboard || "/dashboard");
+      router.push(dashboard || dashboardRoute || "/dashboard");
     }
   }, [router, searchParams]);
 
