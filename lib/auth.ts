@@ -1,7 +1,7 @@
 import { apiFetch } from "./api";
 
 export type RegisterPayload = {
-  full_name: string;
+  full_name?: string;
   email: string;
   password: string;
   role: "eco_traveler" | "project" | "guide";
