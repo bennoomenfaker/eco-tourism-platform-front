@@ -27,7 +27,7 @@ export default function LoginPage() {
       localStorage.setItem("refresh_token", result.refresh_token);
       localStorage.setItem("user", JSON.stringify(result.user));
 
-      router.push(result.dashboard);
+      router.push("/dashboard");
     } catch (err: any) {
       setError(err.message || "Erreur lors de la connexion.");
     } finally {

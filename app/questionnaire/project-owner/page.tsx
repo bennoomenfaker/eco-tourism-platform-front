@@ -127,7 +127,7 @@ function ScoreCard({ result }: { result: ScoreResult }) {
       </div>
 
       <button
-        onClick={() => router.push("/dashboard/project-owner")}
+        onClick={() => router.push("/dashboard")}
         className="w-full max-w-md py-4 bg-primary text-slate-900 font-extrabold rounded-2xl shadow-lg shadow-primary/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
       >
         <span className="material-symbols-outlined">dashboard</span>
@@ -147,22 +147,17 @@ export default function ProjectOwnerQuestionnairePage() {
   const [result, setResult] = useState<ScoreResult | null>(null);
 
   useEffect(() => {
-    const token = localStorage.getItem("access_token");
-    if (!token) { router.push("/auth/login"); return; }
+    async function init() {
+      const token = localStorage.getItem("access_token");
+      if (!token) { router.push("/auth/login"); return; }
 
-    const attemptPromise = apiFetch<any>("/questionnaire/my-attempt", {
-      headers: { Authorization: `Bearer ${token}` },
-    }).catch(() => null);
+      let attempt: any = null;
+      try {
+        attempt = await apiFetch<any>("/questionnaire/my-attempt", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch {}
 
-    const questionnairePromise = apiFetch<Questionnaire>("/questionnaire/active?type=eco_project")
-      .then((q) => {
-        q.questions.sort((a, b) => a.question_order - b.question_order);
-        q.questions.forEach((q) => q.answers.sort((a, b) => a.answer_order - b.answer_order));
-        return q;
-      })
-      .catch(() => { router.push("/dashboard/project-owner"); return null; });
-
-    Promise.all([attemptPromise, questionnairePromise]).then(([attempt, q]) => {
       if (attempt?.score_percentage !== null && attempt?.score_percentage !== undefined) {
         setResult({
           score_percentage: attempt.score_percentage,
@@ -172,10 +167,21 @@ export default function ProjectOwnerQuestionnairePage() {
           profile: getScoreProfile(attempt.score_percentage),
           message: "",
         });
+        setLoading(false);
+        return;
       }
-      if (q) setQuestionnaire(q);
-      setLoading(false);
-    });
+
+      try {
+        const q = await apiFetch<Questionnaire>("/questionnaire/active?type=eco_project");
+        q.questions.sort((a, b) => a.question_order - b.question_order);
+        q.questions.forEach((question) => question.answers.sort((a, b) => a.answer_order - b.answer_order));
+        setQuestionnaire(q);
+        setLoading(false);
+      } catch {
+        router.push("/dashboard");
+      }
+    }
+    init();
   }, [router]);
 
   const getToken = () => localStorage.getItem("access_token") || "";
@@ -217,6 +223,24 @@ export default function ProjectOwnerQuestionnairePage() {
           <div className="w-12 h-12 rounded-full border-4 border-primary border-t-transparent animate-spin" />
           <p className="text-slate-500 font-medium">Chargement du questionnaire…</p>
         </div>
+      </div>
+    );
+  }
+
+  if (result) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
+        <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 px-6 py-4">
+          <div className="max-w-2xl mx-auto flex items-center gap-2">
+            <Leaf className="text-primary w-7 h-7" />
+            <span className="text-lg font-extrabold tracking-tight">Évaluation Projet</span>
+          </div>
+        </header>
+        <main className="flex-1 flex items-start justify-center px-4 py-10">
+          <div className="w-full max-w-2xl bg-white rounded-3xl shadow-xl border border-slate-100 p-8 md:p-12">
+            <ScoreCard result={result} />
+          </div>
+        </main>
       </div>
     );
   }

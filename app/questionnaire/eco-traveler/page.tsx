@@ -125,7 +125,7 @@ function ScoreCard({ result }: { result: ScoreResult }) {
             </div>
 
             <button
-                onClick={() => router.push("/dashboard/ecovoyageur")}
+                onClick={() => router.push("/dashboard")}
                 className="w-full max-w-md py-4 bg-primary text-slate-900 font-extrabold rounded-2xl shadow-lg shadow-primary/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
             >
                 <span className="material-symbols-outlined">dashboard</span>
@@ -145,24 +145,27 @@ export default function QuestionnairePage() {
     const [result, setResult] = useState<ScoreResult | null>(null);
 
     useEffect(() => {
-        const token = localStorage.getItem("access_token");
-        if (!token) { router.push("/auth/login"); return; }
+        async function init() {
+            const token = localStorage.getItem("access_token");
+            if (!token) { router.push("/auth/login"); return; }
 
-        const attemptPromise = apiFetch<any>("/questionnaire/my-attempt", {
-            headers: { Authorization: `Bearer ${token}` },
-        }).catch(() => null);
-
-        const questionnairePromise = apiFetch<Questionnaire>("/questionnaire/active?type=eco_traveler")
-            .then((q) => {
-                q.questions.sort((a, b) => a.question_order - b.question_order);
-                q.questions.forEach((q) => {
-                    q.answers.sort((a, b) => a.answer_order - b.answer_order);
+            let attempt: any = null;
+            try {
+                attempt = await apiFetch<any>("/questionnaire/my-attempt", {
+                    headers: { Authorization: `Bearer ${token}` },
                 });
-                return q;
-            })
-            .catch(() => { router.push("/dashboard/ecovoyageur"); return null; });
+            } catch {}
 
-        Promise.all([attemptPromise, questionnairePromise]).then(([attempt, q]) => {
+            let q: Questionnaire | null = null;
+            try {
+                q = await apiFetch<Questionnaire>("/questionnaire/active?type=eco_traveler");
+                q.questions.sort((a, b) => a.question_order - b.question_order);
+                q.questions.forEach((question) => question.answers.sort((a, b) => a.answer_order - b.answer_order));
+            } catch {
+                router.push("/dashboard");
+                return;
+            }
+
             if (attempt?.score_percentage !== null && attempt?.score_percentage !== undefined) {
                 setResult({
                     score_percentage: attempt.score_percentage,
@@ -175,7 +178,8 @@ export default function QuestionnairePage() {
             }
             if (q) setQuestionnaire(q);
             setLoading(false);
-        });
+        }
+        init();
     }, [router]);
 
     const getToken = () => localStorage.getItem("access_token") || "";
