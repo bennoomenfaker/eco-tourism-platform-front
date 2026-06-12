@@ -136,7 +136,7 @@ function ScoreCard({ result }: { result: ScoreResult }) {
       </div>
 
       <button
-        onClick={() => router.push("/dashboard")}
+        onClick={() => router.push("/dashboard/guide")}
         className="w-full max-w-md py-4 bg-primary text-slate-900 font-extrabold rounded-2xl shadow-lg shadow-primary/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
       >
         <span className="material-symbols-outlined">dashboard</span>
@@ -156,27 +156,22 @@ export default function GuideQuestionnairePage() {
   const [result, setResult] = useState<ScoreResult | null>(null);
 
   useEffect(() => {
-    async function init() {
-      const token = localStorage.getItem("access_token");
-      if (!token) { router.push("/auth/login"); return; }
+    const token = localStorage.getItem("access_token");
+    if (!token) { router.push("/auth/login"); return; }
 
-      let attempt: any = null;
-      try {
-        attempt = await apiFetch<any>("/questionnaire/my-attempt", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      } catch {}
+    const attemptPromise = apiFetch<any>("/questionnaire/my-attempt", {
+      headers: { Authorization: `Bearer ${token}` },
+    }).catch(() => null);
 
-      let q: Questionnaire | null = null;
-      try {
-        q = await apiFetch<Questionnaire>("/questionnaire/active?type=guide");
+    const questionnairePromise = apiFetch<Questionnaire>("/questionnaire/active?type=guide")
+      .then((q) => {
         q.questions.sort((a, b) => a.question_order - b.question_order);
-        q.questions.forEach((question) => question.answers.sort((a, b) => a.answer_order - b.answer_order));
-      } catch {
-        router.push("/dashboard");
-        return;
-      }
+        q.questions.forEach((q) => q.answers.sort((a, b) => a.answer_order - b.answer_order));
+        return q;
+      })
+      .catch(() => { router.push("/dashboard/guide"); return null; });
 
+    Promise.all([attemptPromise, questionnairePromise]).then(([attempt, q]) => {
       if (attempt?.score_percentage !== null && attempt?.score_percentage !== undefined) {
         setResult({
           score_percentage: attempt.score_percentage,
@@ -189,8 +184,7 @@ export default function GuideQuestionnairePage() {
       }
       if (q) setQuestionnaire(q);
       setLoading(false);
-    }
-    init();
+    });
   }, [router]);
 
   const getToken = () => localStorage.getItem("access_token") || "";

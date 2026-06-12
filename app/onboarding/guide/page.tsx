@@ -447,7 +447,7 @@ export default function GuideOnboardingPage() {
           headers: { Authorization: `Bearer ${getToken()}` },
         });
 
-        router.push("/dashboard");
+        router.push("/dashboard/guide");
         return;
       }
 

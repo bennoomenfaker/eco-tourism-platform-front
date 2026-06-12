@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ArrowLeft, Check } from "lucide-react";
-import Navbar from "@/components/home/Navbar";
+import { Leaf, ArrowRight, ArrowLeft, Check } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
 // ─── Step components ───────────────────────────────────────────────────────────
@@ -124,7 +123,7 @@ function StepOrganization({ data, setData }: any) {
   return (
     <div className="space-y-5">
       <div className="space-y-1.5">
-        <label className="text-sm font-bold text-slate-700 ml-1">Entreprise / Structure <span className="text-slate-400 font-normal">(optionnel)</span></label>
+        <label className="text-sm font-bold text-slate-700 ml-1">Nom de l'organisation *</label>
         <div className="relative">
           <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xl">business</span>
           <input
@@ -182,7 +181,7 @@ function StepOrganization({ data, setData }: any) {
 
 const STEPS = [
   { id: 1, title: "Votre identité", subtitle: "Présentez-vous" },
-  { id: 2, title: "Votre activité", subtitle: "Structure & poste" },
+  { id: 2, title: "Votre organisation", subtitle: "Votre activité" },
 ];
 
 export default function ProjectOwnerOnboardingPage() {
@@ -212,7 +211,7 @@ export default function ProjectOwnerOnboardingPage() {
 
   const canProceed = () => {
     if (step === 1) return !!data.full_name.trim() && !!data.country && !!data.language;
-    if (step === 2) return true;
+    if (step === 2) return !!data.organization.trim();
     return true;
   };
 
@@ -259,7 +258,7 @@ export default function ProjectOwnerOnboardingPage() {
           headers: { Authorization: `Bearer ${getToken()}` },
         });
 
-        router.push("/dashboard");
+        router.push("/dashboard/project-owner");
         return;
       }
 
@@ -275,9 +274,12 @@ export default function ProjectOwnerOnboardingPage() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <Navbar variant="auth" backHref="/" />
-      <header className="bg-white/80 backdrop-blur-md border-b border-slate-200 px-6 py-3">
-        <div className="max-w-2xl mx-auto flex items-center justify-end">
+      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-slate-200 px-6 py-4">
+        <div className="max-w-2xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Leaf className="text-primary w-7 h-7" />
+            <span className="text-lg font-extrabold tracking-tight">Éco-Voyage</span>
+          </div>
           <span className="text-sm font-semibold text-slate-500">
             Étape {step} sur {STEPS.length}
           </span>

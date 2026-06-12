@@ -39,13 +39,6 @@ export async function apiFetch<T>(
   let res = await makeRequest();
 
   if (res.status === 401) {
-    const hasSession = typeof window !== "undefined" && !!localStorage.getItem("refresh_token");
-
-    if (!hasSession) {
-      const errData = await res.json().catch(() => null);
-      const msg = errData?.message || errData?.error || "Identifiants incorrects.";
-      throw new Error(Array.isArray(msg) ? msg.join(", ") : msg);
-    }
 
     // If another request is already refreshing, wait for it
     if (isRefreshing) {

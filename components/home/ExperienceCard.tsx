@@ -50,7 +50,7 @@ export default function ExperienceCard({
           <div className="flex flex-col">
             <span className="text-xs text-slate-400 font-medium">À partir de</span>
             <span className="text-lg font-black">
-              {price}TND <span className="text-xs font-medium text-slate-400">/nuit</span>
+              {price}€ <span className="text-xs font-medium text-slate-400">/nuit</span>
             </span>
           </div>
 

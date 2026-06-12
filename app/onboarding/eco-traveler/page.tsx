@@ -508,7 +508,7 @@ export default function OnboardingPage() {
                     headers: { Authorization: `Bearer ${getToken()}` },
                 });
 
-                router.push("/dashboard");
+                router.push("/dashboard/ecovoyageur");
                 return;
             }
 
@@ -618,7 +618,7 @@ export default function OnboardingPage() {
                         <div className="text-center mt-4">
                             <button
                                 type="button"
-                                onClick={() => router.push("/dashboard")}
+                                onClick={() => router.push("/dashboard/ecovoyageur")}
                                 className="text-sm text-slate-400 hover:text-slate-600 font-medium transition-colors"
                             >
                                 Passer cette étape →

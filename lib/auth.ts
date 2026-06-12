@@ -1,6 +1,7 @@
 import { apiFetch } from "./api";
 
 export type RegisterPayload = {
+  full_name?: string;
   email: string;
   password: string;
   role: "eco_traveler" | "project" | "guide";
@@ -31,6 +32,7 @@ export async function loginUser(payload: LoginPayload) {
       email: string;
       role: string;
       status: string;
+      full_name: string;
     };
   }>("/auth/login", {
     method: "POST",
