@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import MessagerieWidget from "@/components/MessagerieWidget";
+import PubInteractions from "@/components/PubInteractions";
 
 const MapPicker = dynamic(
   () => import("@/components/map/MapPicker"),
@@ -610,9 +611,12 @@ export default function EcoTravelerProfilePage() {
   const PubCard = ({ pub }: { pub: Publication }) => {
     const isExp = pub.type === "experience";
     const cover = pub.images?.[0];
+    const shareUrl = typeof window !== "undefined"
+      ? `${window.location.origin}/profile/ecovoyageur/${profile?.user_id}?pub=${pub.id}`
+      : `/profile/ecovoyageur/${profile?.user_id}?pub=${pub.id}`;
     return (
-      <div className="bg-white rounded-3xl border border-slate-100/90 shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-300">
-        <div className="flex flex-col lg:flex-row">
+      <div className="bg-white rounded-3xl border border-slate-100/90 shadow-sm hover:shadow-md transition-shadow duration-300">
+        <div className="flex flex-col lg:flex-row overflow-hidden rounded-3xl">
           <div className="lg:w-2/5 relative min-h-[180px] bg-slate-50 flex items-center justify-center overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-100">
             {cover ? (
               <img src={cover} alt={pub.title} className="absolute inset-0 w-full h-full object-cover" />
@@ -661,6 +665,9 @@ export default function EcoTravelerProfilePage() {
             </div>
           </div>
         </div>
+        {pub.status === "approved" && (
+          <PubInteractions pubId={pub.id} token={token} viewerId={profile?.user_id ?? ""} shareUrl={shareUrl} pubTitle={pub.title} />
+        )}
       </div>
     );
   };

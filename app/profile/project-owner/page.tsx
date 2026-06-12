@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import MessagerieWidget from "@/components/MessagerieWidget";
+import PubInteractions from "@/components/PubInteractions";
 
 const MapPicker = dynamic(
   () => import("@/components/map/MapPicker"),
@@ -1122,6 +1123,17 @@ export default function ProjectOwnerProfilePage() {
             </div>
           </div>
         </div>
+        {offer.status === "approved" && (
+          <PubInteractions
+            pubId={offer.id}
+            token={token}
+            viewerId={profile?.user_id ?? ""}
+            shareUrl={`${typeof window !== "undefined" ? window.location.origin : ""}/profile/project-owner/${profile?.user_id}?offer=${offer.id}`}
+            pubTitle={offer.title}
+            itemApiBase="/interactions/offer"
+            commentApiBase="/interactions"
+          />
+        )}
       </div>
     );
   };
@@ -1130,7 +1142,8 @@ export default function ProjectOwnerProfilePage() {
   const ProjectCard = ({ proj }: { proj: Project }) => {
     const cover = proj.photos?.[0] ?? proj.photo ?? null;
     return (
-      <div className="bg-white rounded-3xl border border-slate-100/90 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition-shadow">
+      <div className="bg-white rounded-3xl border border-slate-100/90 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+      <div className="p-6 flex flex-col justify-between">
         <div>
           <div className="w-full h-28 rounded-xl mb-4 bg-gradient-to-br from-emerald-400 to-primary flex items-center justify-center relative overflow-hidden">
             {cover
@@ -1189,6 +1202,18 @@ export default function ProjectOwnerProfilePage() {
             <ArrowRight size={14} strokeWidth={2.5} />
           </button>
         </div>
+      </div>
+      {proj.status === "active" && (
+        <PubInteractions
+          pubId={proj.id}
+          token={token}
+          viewerId={profile?.user_id ?? ""}
+          shareUrl={`${typeof window !== "undefined" ? window.location.origin : ""}/profile/project-owner/${profile?.user_id}?project=${proj.id}`}
+          pubTitle={proj.name}
+          itemApiBase="/interactions/project"
+          commentApiBase="/interactions"
+        />
+      )}
       </div>
     );
   };

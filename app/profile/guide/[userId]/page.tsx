@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft, MapPin, Globe, Star, UserPlus, UserMinus,
   Clock, Leaf, MoreVertical, Flag, X, Check, ChevronLeft, ChevronRight, Users, ShieldCheck, ShieldBan, Send,
@@ -34,6 +34,7 @@ function OfferMap({ lat, lng, address }: { lat: number | null; lng: number | nul
   );
 }
 import { apiFetch } from "@/lib/api";
+import PubInteractions from "@/components/PubInteractions";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -141,6 +142,7 @@ function OfferRow({ offer, onClick }: { offer: Offer; onClick: () => void }) {
 export default function PublicGuideProfile() {
   const { userId } = useParams<{ userId: string }>();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const menuRef = useRef<HTMLDivElement>(null);
 
   const [profile, setProfile] = useState<GuideProfile | null>(null);
@@ -199,6 +201,15 @@ export default function PublicGuideProfile() {
         .then((list) => setMyConnectionIds(new Set(list.map((f) => f.user_id)))).catch(() => {});
     }
   }, [userId]);
+
+  // Scroll + highlight offer from shared link ?offer=xxx
+  const offerRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const highlightedOfferId = searchParams.get("offer");
+  useEffect(() => {
+    if (!highlightedOfferId || !profile) return;
+    const el = offerRefs.current[highlightedOfferId];
+    if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
+  }, [highlightedOfferId, profile]);
 
   useEffect(() => {
     function handle(e: MouseEvent) {
@@ -419,7 +430,23 @@ export default function PublicGuideProfile() {
               {profile.offers.length === 0 ? (
                 <div className="py-16 text-center"><Leaf size={40} className="text-slate-200 mx-auto mb-3" /><p className="text-slate-400 font-semibold text-sm">Aucune offre pour l'instant.</p></div>
               ) : (
-                <div className="divide-y divide-slate-50">{profile.offers.map((o) => <OfferRow key={o.id} offer={o} onClick={() => { setSelectedOffer(o); setSliderIdx(0); }} />)}</div>
+                <div className="divide-y divide-slate-50">
+                  {profile.offers.map((o) => (
+                    <div key={o.id} ref={(el) => { offerRefs.current[o.id] = el; }}
+                      className={highlightedOfferId === o.id ? "ring-2 ring-primary ring-offset-2 bg-primary/5 rounded-2xl" : ""}>
+                      <OfferRow offer={o} onClick={() => { setSelectedOffer(o); setSliderIdx(0); }} />
+                      <PubInteractions
+                        pubId={o.id}
+                        token={token}
+                        viewerId={viewerId}
+                        shareUrl={`${typeof window !== "undefined" ? window.location.origin : ""}/profile/guide/${userId}?offer=${o.id}`}
+                        pubTitle={o.title}
+                        itemApiBase="/interactions/offer"
+                        commentApiBase="/interactions"
+                      />
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>

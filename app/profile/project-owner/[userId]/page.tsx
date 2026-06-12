@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft, MapPin, Globe, Building2, UserPlus, UserMinus,
   Leaf, MoreVertical, Flag, Check, Clock, Phone, ExternalLink,
@@ -35,6 +35,7 @@ function LocMap({ lat, lng, address }: { lat: number | null; lng: number | null;
   );
 }
 import { apiFetch } from "@/lib/api";
+import PubInteractions from "@/components/PubInteractions";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -177,6 +178,7 @@ function OfferRow({ offer, onClick }: { offer: Offer; onClick: () => void }) {
 export default function PublicOwnerProfile() {
   const { userId } = useParams<{ userId: string }>();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const menuRef = useRef<HTMLDivElement>(null);
 
   const [profile, setProfile] = useState<OwnerProfile | null>(null);
@@ -234,6 +236,28 @@ export default function PublicOwnerProfile() {
         .then((list) => setMyConnectionIds(new Set(list.map((f) => f.user_id)))).catch(() => {});
     }
   }, [userId]);
+
+  // Scroll + highlight offer or project from shared link
+  const offerRefs   = useRef<Record<string, HTMLDivElement | null>>({});
+  const projectRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const highlightedOfferId   = searchParams.get("offer");
+  const highlightedProjectId = searchParams.get("project");
+  useEffect(() => {
+    if (!profile) return;
+    if (highlightedOfferId) {
+      setTab("offers");
+      setTimeout(() => {
+        const el = offerRefs.current[highlightedOfferId];
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 400);
+    } else if (highlightedProjectId) {
+      setTab("projects");
+      setTimeout(() => {
+        const el = projectRefs.current[highlightedProjectId];
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 400);
+    }
+  }, [highlightedOfferId, highlightedProjectId, profile]);
 
   useEffect(() => {
     function handle(e: MouseEvent) {
@@ -448,12 +472,44 @@ export default function PublicOwnerProfile() {
               {tab === "projects" && (
                 profile.projects.length === 0
                   ? <div className="py-16 text-center"><Building2 size={40} className="text-slate-200 mx-auto mb-3" /><p className="text-slate-400 font-semibold text-sm">Aucun projet actif.</p></div>
-                  : <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">{profile.projects.map((p) => <ProjectCard key={p.id} project={p} onClick={() => { setSelectedProject(p); setSliderIdx(0); }} />)}</div>
+                  : <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {profile.projects.map((p) => (
+                        <div key={p.id} ref={(el) => { projectRefs.current[p.id] = el; }}
+                          className={`bg-white rounded-2xl border shadow-sm overflow-hidden ${highlightedProjectId === p.id ? "border-primary ring-2 ring-primary ring-offset-2 bg-primary/5" : "border-slate-100"}`}>
+                          <ProjectCard project={p} onClick={() => { setSelectedProject(p); setSliderIdx(0); }} />
+                          <PubInteractions
+                            pubId={p.id}
+                            token={token}
+                            viewerId={viewerId}
+                            shareUrl={`${typeof window !== "undefined" ? window.location.origin : ""}/profile/project-owner/${userId}?project=${p.id}`}
+                            pubTitle={p.name}
+                            itemApiBase="/interactions/project"
+                            commentApiBase="/interactions"
+                          />
+                        </div>
+                      ))}
+                    </div>
               )}
               {tab === "offers" && (
                 profile.offers.length === 0
                   ? <div className="py-16 text-center"><Leaf size={40} className="text-slate-200 mx-auto mb-3" /><p className="text-slate-400 font-semibold text-sm">Aucune offre publiée.</p></div>
-                  : <div className="divide-y divide-slate-50">{profile.offers.map((o) => <OfferRow key={o.id} offer={o} onClick={() => { setSelectedOffer(o); setSliderIdx(0); }} />)}</div>
+                  : <div className="divide-y divide-slate-50">
+                      {profile.offers.map((o) => (
+                        <div key={o.id} ref={(el) => { offerRefs.current[o.id] = el; }}
+                          className={highlightedOfferId === o.id ? "ring-2 ring-primary ring-offset-2 bg-primary/5 rounded-2xl" : ""}>
+                          <OfferRow offer={o} onClick={() => { setSelectedOffer(o); setSliderIdx(0); }} />
+                          <PubInteractions
+                            pubId={o.id}
+                            token={token}
+                            viewerId={viewerId}
+                            shareUrl={`${typeof window !== "undefined" ? window.location.origin : ""}/profile/project-owner/${userId}?offer=${o.id}`}
+                            pubTitle={o.title}
+                            itemApiBase="/interactions/offer"
+                            commentApiBase="/interactions"
+                          />
+                        </div>
+                      ))}
+                    </div>
               )}
             </div>
           </div>
