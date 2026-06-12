@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   MapPin, Leaf, ArrowLeft, Globe, UserCheck, UserPlus,
   Clock, Check, X, Quote, Mountain, MoreVertical, Send,
@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { apiFetch } from "@/lib/api";
-import PubInteractions from "@/components/PubInteractions";
 
 const MapView = dynamic(() => import("@/components/map/MapView"), {
   ssr: false,
@@ -154,8 +153,6 @@ function PubRow({ pub }: { pub: Publication }) {
 export default function PublicEcoTravelerProfile() {
   const { userId } = useParams<{ userId: string }>();
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const highlightedPubId = searchParams.get("pub");
   const menuRef = useRef<HTMLDivElement>(null);
 
   const [profile, setProfile] = useState<PublicProfile | null>(null);
@@ -182,14 +179,6 @@ export default function PublicEcoTravelerProfile() {
   const [viewerId,     setViewerId]     = useState("");
   const [showFriendsModal, setShowFriendsModal] = useState(false);
   const [isFollower, setIsFollower] = useState(false);
-  const pubRefs = useRef<Record<string, HTMLDivElement | null>>({});
-
-  // Scroll to highlighted publication from ?pub= query param
-  useEffect(() => {
-    if (!highlightedPubId || !profile) return;
-    const el = pubRefs.current[highlightedPubId];
-    if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 400);
-  }, [highlightedPubId, profile]);
 
   useEffect(() => {
     const tkn = localStorage.getItem("access_token") || localStorage.getItem("token") || "";
@@ -562,27 +551,11 @@ export default function PublicEcoTravelerProfile() {
                 </div>
               ) : (
                 <div className="divide-y divide-slate-50">
-                  {visiblePubs.map((pub) => {
-                    const isHighlighted = pub.id === highlightedPubId;
-                    return (
-                      <div
-                        key={pub.id}
-                        ref={(el) => { pubRefs.current[pub.id] = el; }}
-                        className={`rounded-2xl transition-all duration-700 ${isHighlighted ? "ring-2 ring-primary ring-offset-2 bg-primary/5" : ""}`}
-                      >
-                        <div onClick={() => { setSelectedPub(pub); setSliderIdx(0); }} className="cursor-pointer">
-                          <PubRow pub={pub} />
-                        </div>
-                        <PubInteractions
-                          pubId={pub.id}
-                          token={token}
-                          viewerId={viewerId}
-                          shareUrl={typeof window !== "undefined" ? `${window.location.origin}/profile/ecovoyageur/${userId}?pub=${pub.id}` : `/profile/ecovoyageur/${userId}?pub=${pub.id}`}
-                          pubTitle={pub.title}
-                        />
-                      </div>
-                    );
-                  })}
+                  {visiblePubs.map((pub) => (
+                    <div key={pub.id} onClick={() => { setSelectedPub(pub); setSliderIdx(0); }} className="cursor-pointer">
+                      <PubRow pub={pub} />
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

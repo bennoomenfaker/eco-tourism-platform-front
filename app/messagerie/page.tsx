@@ -472,16 +472,7 @@ export default function MessageriePage() {
                           ? "bg-primary text-slate-900 rounded-br-sm"
                           : "bg-slate-100 text-slate-800 rounded-bl-sm"
                       }`}>
-                        <p style={{ whiteSpace: "pre-wrap" }}>
-                          {msg.content.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
-                            /^https?:\/\//.test(part) ? (
-                              <a key={i} href={part} target="_blank" rel="noopener noreferrer"
-                                className={`underline break-all ${msg.is_mine ? "text-slate-900 hover:text-slate-700" : "text-blue-600 hover:text-blue-800"}`}>
-                                {part}
-                              </a>
-                            ) : <span key={i}>{part}</span>
-                          )}
-                        </p>
+                        <p>{msg.content}</p>
                         <p className={`text-[10px] mt-1 ${msg.is_mine ? "text-slate-700/70 text-right" : "text-slate-400"}`}>
                           {timeAgo(msg.created_at)}
                         </p>

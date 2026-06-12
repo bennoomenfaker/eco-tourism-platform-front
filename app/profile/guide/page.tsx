@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import MessagerieWidget from "@/components/MessagerieWidget";
-import PubInteractions from "@/components/PubInteractions";
 
 const MapPicker = dynamic(() => import("@/components/map/MapPicker"),
   { ssr: false, loading: () => <div className="h-[268px] rounded-2xl bg-slate-100 animate-pulse" /> }
@@ -734,17 +733,6 @@ export default function GuideProfilePage() {
             </div>
           </div>
         </div>
-        {offer.status === "approved" && (
-          <PubInteractions
-            pubId={offer.id}
-            token={token}
-            viewerId={profile?.user_id ?? ""}
-            shareUrl={`${typeof window !== "undefined" ? window.location.origin : ""}/profile/guide/${profile?.user_id}?offer=${offer.id}`}
-            pubTitle={offer.title}
-            itemApiBase="/interactions/offer"
-            commentApiBase="/interactions"
-          />
-        )}
       </div>
     );
   };
