@@ -12,7 +12,9 @@ export default function RegisterPage() {
   const [role, setRole] = useState<"eco_traveler" | "project" | "guide">("eco_traveler");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -215,14 +217,23 @@ export default function RegisterPage() {
                         </span>
                       </div>
                       <input
-                        className="w-full pl-11 pr-4 py-3.5 bg-surface-container border-none rounded-xl focus:ring-2 focus:ring-primary text-slate-900 placeholder:text-slate-400 font-medium transition-all"
+                        className="w-full pl-11 pr-12 py-3.5 bg-surface-container border-none rounded-xl focus:ring-2 focus:ring-primary text-slate-900 placeholder:text-slate-400 font-medium transition-all"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         id="password"
                         name="password"
                         placeholder="••••••••"
-                        type="password"
+                        type={showPassword ? "text" : "password"}
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-xl">
+                          {showPassword ? "visibility_off" : "visibility"}
+                        </span>
+                      </button>
                     </div>
                   </div>
 
@@ -237,14 +248,23 @@ export default function RegisterPage() {
                         </span>
                       </div>
                       <input
-                        className="w-full pl-11 pr-4 py-3.5 bg-surface-container border-none rounded-xl focus:ring-2 focus:ring-primary text-slate-900 placeholder:text-slate-400 font-medium transition-all"
+                        className="w-full pl-11 pr-12 py-3.5 bg-surface-container border-none rounded-xl focus:ring-2 focus:ring-primary text-slate-900 placeholder:text-slate-400 font-medium transition-all"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         id="confirm_password"
                         name="confirm_password"
                         placeholder="••••••••"
-                        type="password"
+                        type={showConfirmPassword ? "text" : "password"}
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((v) => !v)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                      >
+                        <span className="material-symbols-outlined text-xl">
+                          {showConfirmPassword ? "visibility_off" : "visibility"}
+                        </span>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -288,7 +308,7 @@ export default function RegisterPage() {
               <span className="text-sm text-slate-500 font-medium">
                 Déjà un compte ?
               </span>
-              <Link href="/login" className="text-sm font-bold text-primary hover:underline">
+              <Link href="/auth/login" className="text-sm font-bold text-primary hover:underline">
                 Se connecter
               </Link>
             </div>
