@@ -494,7 +494,8 @@ export default function ProjectOwnerDashboardPage() {
                 <span className="material-symbols-outlined">notifications</span>
               </button>
               <div className="h-10 w-[1px] bg-slate-200 dark:bg-slate-700 shrink-0" />
-              <div className="size-11 rounded-full bg-slate-200 border-2 border-primary overflow-hidden shrink-0">
+              <button onClick={() => router.push("/profile/project-owner")}
+                className="size-11 rounded-full bg-slate-200 border-2 border-primary overflow-hidden shrink-0 hover:opacity-80 transition-opacity" title="Voir mon profil">
                 {profile?.photo ? (
                   <img src={profile.photo} alt="Photo" className="w-full h-full object-cover" />
                 ) : (
@@ -502,7 +503,7 @@ export default function ProjectOwnerDashboardPage() {
                     <span className="material-symbols-outlined text-primary text-xl">person</span>
                   </div>
                 )}
-              </div>
+              </button>
             </div>
           </header>
 

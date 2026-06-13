@@ -288,7 +288,7 @@ export default function RegisterPage() {
               <span className="text-sm text-slate-500 font-medium">
                 Déjà un compte ?
               </span>
-              <Link href="/login" className="text-sm font-bold text-primary hover:underline">
+              <Link href="/auth/login" className="text-sm font-bold text-primary hover:underline">
                 Se connecter
               </Link>
             </div>
