@@ -9,61 +9,55 @@ function AuthCallbackInner() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
-    const accessToken = searchParams.get("accessToken");
-    const refreshToken = searchParams.get("refreshToken");
-    const dashboard = searchParams.get("dashboard");
-    const user = searchParams.get("user");
+    async function init() {
+      const accessToken = searchParams.get("accessToken");
+      const refreshToken = searchParams.get("refreshToken");
+      const dashboard = searchParams.get("dashboard");
+      const user = searchParams.get("user");
 
-    if (!accessToken || !refreshToken || !user) {
-      router.push("/auth/login");
-      return;
-    }
+      if (!accessToken || !refreshToken || !user) {
+        router.push("/auth/login");
+        return;
+      }
 
-    localStorage.setItem("access_token", accessToken);
-    localStorage.setItem("refresh_token", refreshToken);
-    localStorage.setItem("user", user);
+      localStorage.setItem("access_token", accessToken);
+      localStorage.setItem("refresh_token", refreshToken);
+      localStorage.setItem("user", user);
 
-    const parsedUser = JSON.parse(user);
+      const parsedUser = JSON.parse(user);
 
-    const onboardingRoutes: Record<string, string> = {
-      eco_traveler: "/onboarding/eco-traveler",
-      guide: "/onboarding/guide",
-      project: "/onboarding/project-owner",
-    };
+      const onboardingRoutes: Record<string, string> = {
+        eco_traveler: "/onboarding/eco-traveler",
+        guide: "/onboarding/guide",
+        project: "/onboarding/project-owner",
+      };
+      const profileEndpoints: Record<string, string> = {
+        eco_traveler: "/eco-traveler/profile",
+        guide: "/guide/profile",
+        project: "/project-owner/profile",
+      };
 
-    const dashboardRoutes: Record<string, string> = {
-      eco_traveler: "/dashboard/ecovoyageur",
-      guide: "/dashboard/guide",
-      project: "/dashboard/project-owner",
-    };
+      const profileEndpoint = profileEndpoints[parsedUser.role];
+      const onboardingRoute = onboardingRoutes[parsedUser.role];
 
-    const profileEndpoints: Record<string, string> = {
-      eco_traveler: "/eco-traveler/profile",
-      guide: "/guide/profile",
-      project: "/project-owner/profile",
-    };
-
-    const profileEndpoint = profileEndpoints[parsedUser.role];
-    const onboardingRoute = onboardingRoutes[parsedUser.role];
-    const dashboardRoute = dashboardRoutes[parsedUser.role];
-
-    if (profileEndpoint && onboardingRoute) {
-      apiFetch<{ is_onboarded?: boolean } | null>(profileEndpoint, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      })
-        .then((profile) => {
+      if (profileEndpoint && onboardingRoute) {
+        try {
+          const profile = await apiFetch<{ is_onboarded?: boolean } | null>(profileEndpoint, {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          });
           if (!profile || !profile.is_onboarded) {
             router.push(onboardingRoute);
           } else {
-            router.push(dashboard || dashboardRoute || "/dashboard");
+            router.push("/dashboard");
           }
-        })
-        .catch(() => {
+        } catch {
           router.push(onboardingRoute);
-        });
-    } else {
-      router.push(dashboard || dashboardRoute || "/dashboard");
+        }
+      } else {
+        router.push("/dashboard");
+      }
     }
+    init();
   }, [router, searchParams]);
 
   return (

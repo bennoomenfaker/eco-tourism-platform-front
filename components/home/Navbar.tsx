@@ -42,7 +42,7 @@ export default function Navbar({
         {!isAuth && (
           <nav className="hidden lg:flex items-center gap-10">
             <Link
-              href="#"
+              href="/destinations"
               className="text-sm font-semibold hover:text-primary transition-colors"
             >
               Destinations
@@ -69,15 +69,6 @@ export default function Navbar({
         )}
 
         <div className="flex items-center gap-3">
-          {isAuth && (
-            <Link
-              href="#"
-              className="hidden lg:flex text-sm font-semibold hover:text-primary transition-colors"
-            >
-              Destinations
-            </Link>
-          )}
-
           <Link
             href="/auth/login"
             className={`hidden sm:flex h-11 items-center justify-center rounded-xl px-5 text-sm font-bold transition-all ${
