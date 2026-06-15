@@ -675,7 +675,7 @@ const URL_RE = /^https?:\/\/.+\..+/;
 async function uploadImage(file: File, token: string): Promise<string> {
   const fd = new FormData();
   fd.append("file", file);
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001"}/upload`, {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api"}/upload`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}` },
     body: fd,
