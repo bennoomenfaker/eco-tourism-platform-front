@@ -12,6 +12,7 @@ import {
 import { apiFetch } from "@/lib/api";
 import MessagerieWidget from "@/components/MessagerieWidget";
 import PubInteractions from "@/components/PubInteractions";
+import PlaceContributions, { type TopPhotoData, type TopDescData } from "@/components/PlaceContributions";
 
 const MapPicker = dynamic(
   () => import("@/components/map/MapPicker"),
@@ -218,8 +219,11 @@ function BotanicalCover() {
 export default function EcoTravelerProfilePage() {
   const router = useRouter();
 
-  const [profile,      setProfile]      = useState<EcoTravelerProfile | null>(null);
-  const [publications, setPublications] = useState<Publication[]>([]);
+  const [profile,       setProfile]       = useState<EcoTravelerProfile | null>(null);
+  const [publications,  setPublications]  = useState<Publication[]>([]);
+  const [contribCounts, setContribCounts] = useState<Record<string, number>>({});
+  const [topPhotos,     setTopPhotos]     = useState<Record<string, TopPhotoData | null>>({});
+  const [topDescs,      setTopDescs]      = useState<Record<string, TopDescData  | null>>({});
   const [token,        setToken]        = useState("");
   const [loading,      setLoading]      = useState(true);
   const [activeTab,    setActiveTab]    = useState<Tab>("tout");
@@ -611,12 +615,17 @@ export default function EcoTravelerProfilePage() {
   const PubCard = ({ pub }: { pub: Publication }) => {
     const isExp = pub.type === "experience";
     const cover = pub.images?.[0];
+    const topPhoto = topPhotos[pub.id] ?? null;
     const shareUrl = typeof window !== "undefined"
       ? `${window.location.origin}/profile/ecovoyageur/${profile?.user_id}?pub=${pub.id}`
       : `/profile/ecovoyageur/${profile?.user_id}?pub=${pub.id}`;
+
+    const authorInitials = (name: string) => name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
+
     return (
       <div className="bg-white rounded-3xl border border-slate-100/90 shadow-sm hover:shadow-md transition-shadow duration-300">
         <div className="flex flex-col lg:flex-row overflow-hidden rounded-3xl">
+          {/* ── Photo area ── */}
           <div className="lg:w-2/5 relative min-h-[180px] bg-slate-50 flex items-center justify-center overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-100">
             {cover ? (
               <img src={cover} alt={pub.title} className="absolute inset-0 w-full h-full object-cover" />
@@ -628,9 +637,38 @@ export default function EcoTravelerProfilePage() {
                 </span>
               </>
             )}
-            <div className="absolute top-3 left-3 text-[10px] font-black tracking-widest uppercase px-3 py-1 rounded-xl shadow border bg-white/90 text-slate-700 border-white/40">
+            {/* Type badge */}
+            <div className="absolute top-3 left-3 z-10 text-[10px] font-black tracking-widest uppercase px-3 py-1 rounded-xl shadow border bg-white/90 text-slate-700 border-white/40">
               {isExp ? "Expérience" : "Lieu"}
             </div>
+            {/* Officiel badge */}
+            {pub.type === "place" && cover && (
+              <span className="absolute bottom-3 left-3 z-10 text-[9px] font-black uppercase tracking-wide bg-white/90 text-slate-700 px-2 py-0.5 rounded-full shadow-sm border border-white/40">
+                Officiel
+              </span>
+            )}
+            {/* Community avatar indicator */}
+            {pub.type === "place" && topPhoto && (() => {
+              const descAuthor = topDescs[pub.id]?.author ?? null;
+              const showDescAuthor = descAuthor && descAuthor.user_id !== topPhoto.author.user_id;
+              return (
+                <div className="absolute bottom-3 right-3 z-10 flex items-center gap-0.5 bg-black/40 backdrop-blur-sm px-2 py-1 rounded-full">
+                  <div className="w-5 h-5 rounded-full overflow-hidden border border-white/60 bg-emerald-100 shrink-0 flex items-center justify-center">
+                    {topPhoto.author.photo
+                      ? <img src={topPhoto.author.photo} alt="" className="w-full h-full object-cover" />
+                      : <span className="text-[7px] font-black text-emerald-700">{authorInitials(topPhoto.author.full_name)}</span>}
+                  </div>
+                  {showDescAuthor && (
+                    <div className="w-5 h-5 rounded-full overflow-hidden border border-white/60 bg-emerald-100 shrink-0 flex items-center justify-center -ml-1.5">
+                      {descAuthor.photo
+                        ? <img src={descAuthor.photo} alt="" className="w-full h-full object-cover" />
+                        : <span className="text-[7px] font-black text-emerald-700">{authorInitials(descAuthor.full_name)}</span>}
+                    </div>
+                  )}
+                  <span className="text-[9px] font-bold text-white ml-0.5">+photo</span>
+                </div>
+              );
+            })()}
           </div>
           <div className="lg:w-3/5 p-6 flex flex-col justify-between">
             <div>
@@ -666,7 +704,36 @@ export default function EcoTravelerProfilePage() {
           </div>
         </div>
         {pub.status === "approved" && (
-          <PubInteractions pubId={pub.id} token={token} viewerId={profile?.user_id ?? ""} shareUrl={shareUrl} pubTitle={pub.title} />
+          <PubInteractions
+            pubId={pub.id}
+            token={token}
+            viewerId={profile?.user_id ?? ""}
+            shareUrl={shareUrl}
+            pubTitle={pub.title}
+            contributionsCount={contribCounts[pub.id]}
+            contributionsContent={pub.type === "place" ? (
+              <PlaceContributions
+                publicationId={pub.id}
+                publisherId={profile?.user_id}
+                onCountLoaded={(n) => setContribCounts((prev) => {
+                  if (prev[pub.id] === n) return prev;
+                  return { ...prev, [pub.id]: n };
+                })}
+                onTopPhotoLoaded={(data) => setTopPhotos((prev) => {
+                  const prevUrl = prev[pub.id]?.images[0] ?? null;
+                  const newUrl = data?.images[0] ?? null;
+                  if (prevUrl === newUrl) return prev;
+                  return { ...prev, [pub.id]: data };
+                })}
+                onTopDescLoaded={(data) => setTopDescs((prev) => {
+                  const prevTxt = prev[pub.id]?.content ?? null;
+                  const newTxt = data?.content ?? null;
+                  if (prevTxt === newTxt) return prev;
+                  return { ...prev, [pub.id]: data };
+                })}
+              />
+            ) : undefined}
+          />
         )}
       </div>
     );
@@ -1293,14 +1360,29 @@ export default function EcoTravelerProfilePage() {
 
       {/* ══ VIEW PUBLICATION MODAL ═══════════════════════════════════════════ */}
       {viewPubOpen && viewPub && (() => {
-        const sliderImgs = viewPub.images?.filter((s) => s.startsWith("http")) ?? [];
-        const safeIdx = Math.min(sliderIdx, Math.max(sliderImgs.length - 1, 0));
+        const officialImgs = viewPub.images?.filter((s) => s.startsWith("http")) ?? [];
+        const communityItems = viewPub.type === "place" ? (topPhotos[viewPub.id]?.items ?? []) : [];
+        const topDesc = viewPub.type === "place" ? topDescs[viewPub.id] : null;
+
+        type SlideItem = { url: string; tag: "officiel" | "communauté"; authorPhoto?: string | null; authorName?: string; authorUserId?: string; authorRole?: string };
+        const slides: SlideItem[] = [
+          ...officialImgs.map((url) => ({ url, tag: "officiel" as const })),
+          ...communityItems.map((item) => ({ url: item.url, tag: "communauté" as const, authorPhoto: item.author.photo, authorName: item.author.full_name, authorUserId: item.author.user_id, authorRole: item.author.role })),
+        ];
+        const safeIdx = Math.min(sliderIdx, Math.max(slides.length - 1, 0));
         const isExp = viewPub.type === "experience";
+        const authorInitialsModal = (name: string) => name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
+        const getProfilePath = (userId: string, role: string) => {
+          if (role === "guide") return `/profile/guide/${userId}`;
+          if (role === "project_owner") return `/profile/project-owner/${userId}`;
+          return `/profile/ecovoyageur/${userId}`;
+        };
+
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
             <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl relative overflow-hidden flex flex-col max-h-[90vh]">
               <button onClick={closeViewPub}
-                className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center transition-colors">
+                className="absolute top-4 left-4 z-20 w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center transition-colors">
                 <X size={16} />
               </button>
 
@@ -1308,17 +1390,43 @@ export default function EcoTravelerProfilePage() {
               <div className="relative h-56 w-full overflow-hidden shrink-0 select-none"
                 onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
                 onTouchEnd={(e) => {
-                  if (touchStartX === null || sliderImgs.length <= 1) return;
+                  if (touchStartX === null || slides.length <= 1) return;
                   const diff = touchStartX - e.changedTouches[0].clientX;
-                  if (Math.abs(diff) > 40) setSliderIdx((i) => diff > 0 ? Math.min(i + 1, sliderImgs.length - 1) : Math.max(i - 1, 0));
+                  if (Math.abs(diff) > 40) setSliderIdx((i) => diff > 0 ? Math.min(i + 1, slides.length - 1) : Math.max(i - 1, 0));
                   setTouchStartX(null);
                 }}>
-                {sliderImgs.length > 0 ? (
+                {slides.length > 0 ? (
                   <div className="flex h-full transition-transform duration-300 ease-out"
-                    style={{ transform: `translateX(-${(safeIdx / sliderImgs.length) * 100}%)`, width: `${sliderImgs.length * 100}%` }}>
-                    {sliderImgs.map((src, i) => (
-                      <div key={i} className="h-full" style={{ width: `${100 / sliderImgs.length}%` }}>
-                        <img src={src} alt="" className="w-full h-full object-cover" />
+                    style={{ transform: `translateX(-${(safeIdx / slides.length) * 100}%)`, width: `${slides.length * 100}%` }}>
+                    {slides.map((slide, i) => (
+                      <div key={i} className="h-full relative" style={{ width: `${100 / slides.length}%` }}>
+                        <img src={slide.url} alt="" className="w-full h-full object-cover" />
+                        {/* Badge Officiel / Communauté */}
+                        {slide.tag === "officiel" ? (
+                          <span className="absolute bottom-3 left-3 text-[10px] font-black uppercase tracking-wide bg-white/90 text-slate-700 px-2.5 py-1 rounded-full shadow border border-white/40">
+                            Officiel
+                          </span>
+                        ) : (
+                          <>
+                            <span className="absolute bottom-3 left-3 text-[10px] font-black uppercase tracking-wide bg-emerald-500/90 text-white px-2.5 py-1 rounded-full shadow">
+                              Communauté
+                            </span>
+                            {slide.authorPhoto !== undefined && (
+                              <button
+                                type="button"
+                                onClick={() => slide.authorUserId && slide.authorRole && router.push(getProfilePath(slide.authorUserId, slide.authorRole))}
+                                className="absolute top-3 right-3 flex items-center gap-1.5 bg-black/40 backdrop-blur-sm px-2 py-1 rounded-full hover:bg-black/60 transition-colors cursor-pointer"
+                              >
+                                <div className="w-6 h-6 rounded-full overflow-hidden border border-white/60 bg-emerald-100 shrink-0 flex items-center justify-center">
+                                  {slide.authorPhoto
+                                    ? <img src={slide.authorPhoto} alt="" className="w-full h-full object-cover" />
+                                    : <span className="text-[7px] font-black text-emerald-700">{authorInitialsModal(slide.authorName ?? "")}</span>}
+                                </div>
+                                <span className="text-[10px] font-bold text-white">{slide.authorName}</span>
+                              </button>
+                            )}
+                          </>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -1330,18 +1438,18 @@ export default function EcoTravelerProfilePage() {
                     </span>
                   </>
                 )}
-                {sliderImgs.length > 1 && (
+                {slides.length > 1 && (
                   <>
                     <button type="button" onClick={() => setSliderIdx((i) => Math.max(i - 1, 0))} disabled={safeIdx === 0}
                       className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-all disabled:opacity-30">
                       <ChevronLeft size={18} />
                     </button>
-                    <button type="button" onClick={() => setSliderIdx((i) => Math.min(i + 1, sliderImgs.length - 1))} disabled={safeIdx === sliderImgs.length - 1}
+                    <button type="button" onClick={() => setSliderIdx((i) => Math.min(i + 1, slides.length - 1))} disabled={safeIdx === slides.length - 1}
                       className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-all disabled:opacity-30">
                       <ChevronRight size={18} />
                     </button>
                     <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-                      {sliderImgs.map((_, i) => (
+                      {slides.map((_, i) => (
                         <button key={i} type="button" onClick={() => setSliderIdx(i)}
                           className={`h-1.5 rounded-full transition-all duration-200 ${i === safeIdx ? "w-5 bg-white" : "w-1.5 bg-white/50"}`} />
                       ))}
@@ -1364,7 +1472,7 @@ export default function EcoTravelerProfilePage() {
                   </div>
                 )}
 
-                {/* Carte — juste après l'adresse, avant la description */}
+                {/* Carte */}
                 {!isExp && (
                   <PubMap
                     lat={viewPub.latitude}
@@ -1373,18 +1481,41 @@ export default function EcoTravelerProfilePage() {
                   />
                 )}
                 {isExp && viewPub.region && (
-                  <PubMap
-                    lat={null}
-                    lng={null}
-                    address={viewPub.region}
-                  />
+                  <PubMap lat={null} lng={null} address={viewPub.region} />
                 )}
+
+                {/* Description officielle */}
                 {viewPub.description && (
                   <div>
                     <p className="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1">{isExp ? "Récit" : "Description"}</p>
                     <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{viewPub.description}</p>
                   </div>
                 )}
+
+                {/* Description communauté gagnante */}
+                {topDesc && (
+                  <div className="border border-emerald-100 rounded-2xl p-4 bg-emerald-50/50">
+                    <div className="flex items-center gap-2 mb-2">
+                      <button
+                        type="button"
+                        onClick={() => router.push(getProfilePath(topDesc.author.user_id, topDesc.author.role))}
+                        className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+                      >
+                        <div className="w-6 h-6 rounded-full overflow-hidden border-2 border-white shadow-sm bg-emerald-100 shrink-0 flex items-center justify-center">
+                          {topDesc.author.photo
+                            ? <img src={topDesc.author.photo} alt="" className="w-full h-full object-cover" />
+                            : <span className="text-[7px] font-black text-emerald-700">{authorInitialsModal(topDesc.author.full_name)}</span>}
+                        </div>
+                        <span className="text-[11px] font-bold text-emerald-700">{topDesc.author.full_name}</span>
+                      </button>
+                      <span className="ml-auto text-[9px] font-black uppercase tracking-wide bg-emerald-500 text-white px-2 py-0.5 rounded-full">
+                        Communauté
+                      </span>
+                    </div>
+                    <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{topDesc.content}</p>
+                  </div>
+                )}
+
                 <p className="text-[11px] text-slate-400 font-medium">
                   Publié le {new Date(viewPub.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
                 </p>

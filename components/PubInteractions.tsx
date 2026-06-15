@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Heart, MessageCircle, Share2, Send, Trash2, Check, X,
-  UserCircle2, Copy, Link2, Search,
+  UserCircle2, Copy, Link2, Search, Leaf,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
@@ -25,6 +25,12 @@ type Props = {
   /** API base for comment-level endpoints. Default: same as itemApiBase
    *  For interactions module use "/interactions" */
   commentApiBase?: string;
+  /** Extra content rendered inside the comments section (ex: contributions for LIEU) */
+  extraContent?: React.ReactNode;
+  /** Content shown in the collapsible contributions panel */
+  contributionsContent?: React.ReactNode;
+  /** Number of community contributions (shown in stats bar and button) */
+  contributionsCount?: number;
 };
 
 const ROLE_LABEL: Record<string, string> = {
@@ -74,7 +80,7 @@ function CommentLikeBtn({ commentId, initialLikes, initialLiked, token, cmtBase 
 }
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
-export default function PubInteractions({ pubId, token, viewerId, shareUrl, pubTitle, itemApiBase = "/publications", commentApiBase }: Props) {
+export default function PubInteractions({ pubId, token, viewerId, shareUrl, pubTitle, itemApiBase = "/publications", commentApiBase, extraContent, contributionsContent, contributionsCount }: Props) {
   const cmtBase = commentApiBase ?? itemApiBase;
   const [likes,           setLikes]           = useState(0);
   const [liked,           setLiked]           = useState(false);
@@ -104,6 +110,7 @@ export default function PubInteractions({ pubId, token, viewerId, shareUrl, pubT
   const [shareMsg,        setShareMsg]        = useState("");
   const [sendingShare,    setSendingShare]    = useState(false);
   const [shareSent,       setShareSent]       = useState(false);
+  const [contribOpen,     setContribOpen]     = useState(false);
 
   const [searchResults,   setSearchResults]   = useState<Contact[]>([]);
   const [searchLoading,   setSearchLoading]   = useState(false);
@@ -339,7 +346,7 @@ export default function PubInteractions({ pubId, token, viewerId, shareUrl, pubT
     <div onClick={(e) => e.stopPropagation()} className="border-t border-slate-100">
 
       {/* ── Stats bar ── */}
-      {(likes > 0 || commentsCount > 0) && (
+      {(likes > 0 || commentsCount > 0 || (contributionsCount ?? 0) > 0) && (
         <div className="flex items-center justify-between px-4 py-2 text-[12px] text-slate-500">
           <div>
             {likes > 0 && (
@@ -352,6 +359,17 @@ export default function PubInteractions({ pubId, token, viewerId, shareUrl, pubT
             )}
           </div>
           <div className="flex items-center gap-3">
+            {(contributionsCount ?? 0) > 0 && contributionsContent && (
+              <button
+                onClick={() => setContribOpen((o) => !o)}
+                className="flex items-center gap-1 font-medium text-emerald-600 hover:underline hover:text-emerald-700 transition-colors"
+              >
+                <span className="w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center">
+                  <svg width="8" height="8" viewBox="0 0 24 24" fill="white"><path d="M17 8C8 10 5.9 16.17 3.82 22c3.67-4 8.53-5.12 12.18-5.12V22l7-7-7-7v3z"/></svg>
+                </span>
+                {contributionsCount} contribution{(contributionsCount ?? 0) > 1 ? "s" : ""}
+              </button>
+            )}
             {commentsCount > 0 && (
               <button onClick={toggleComments} className="hover:underline font-medium hover:text-blue-500 transition-colors">
                 {commentsCount} commentaire{commentsCount > 1 ? "s" : ""}
@@ -378,6 +396,21 @@ export default function PubInteractions({ pubId, token, viewerId, shareUrl, pubT
         </button>
 
         <div className="w-px h-5 bg-slate-100" />
+
+        {contributionsContent && (
+          <>
+            <button
+              onClick={(e) => { e.stopPropagation(); setContribOpen((o) => !o); }}
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-bold transition-all ${
+                contribOpen ? "text-emerald-600 bg-emerald-50/60" : "text-slate-500 hover:text-emerald-500 hover:bg-emerald-50/50"
+              }`}
+            >
+              <Leaf size={16} />
+              Contributions
+            </button>
+            <div className="w-px h-5 bg-slate-100" />
+          </>
+        )}
 
         {/* Share button with dropdown */}
         <div ref={shareRef} className="flex-1 relative">
@@ -492,6 +525,13 @@ export default function PubInteractions({ pubId, token, viewerId, shareUrl, pubT
             ))}
           </div>
 
+          {/* Extra content (ex: contributions pour les lieux) */}
+          {extraContent && (
+            <div className="mt-3">
+              {extraContent}
+            </div>
+          )}
+
           {/* New comment input */}
           {token ? (
             <form onSubmit={sendComment} className="flex gap-2 mt-4" onClick={(e) => e.stopPropagation()}>
@@ -508,6 +548,13 @@ export default function PubInteractions({ pubId, token, viewerId, shareUrl, pubT
               <a href="/auth/login" className="text-primary font-bold hover:underline">Connectez-vous</a> pour commenter
             </p>
           )}
+        </div>
+      )}
+
+      {/* ── Contributions panel — always mounted so count loads, hidden when closed ── */}
+      {contributionsContent && (
+        <div style={{ display: contribOpen ? undefined : "none" }} onClick={(e) => e.stopPropagation()}>
+          {contributionsContent}
         </div>
       )}
 

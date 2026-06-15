@@ -26,7 +26,10 @@ export async function apiFetch<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const makeRequest = (token?: string) => {
+  const makeRequest = (tokenOverride?: string) => {
+    const token =
+      tokenOverride ??
+      (typeof window !== "undefined" ? localStorage.getItem("access_token") : null);
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       ...(options.headers as Record<string, string> || {}),
@@ -39,6 +42,13 @@ export async function apiFetch<T>(
   let res = await makeRequest();
 
   if (res.status === 401) {
+    const hasSession = typeof window !== "undefined" && !!localStorage.getItem("refresh_token");
+
+    if (!hasSession) {
+      const errData = await res.json().catch(() => null);
+      const msg = errData?.message || errData?.error || "Identifiants incorrects.";
+      throw new Error(Array.isArray(msg) ? msg.join(", ") : msg);
+    }
 
     // If another request is already refreshing, wait for it
     if (isRefreshing) {
