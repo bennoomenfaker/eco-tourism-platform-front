@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft, MapPin, Globe, Star, UserPlus, UserMinus,
-  Clock, Leaf, MoreVertical, Flag, X, Check, ChevronLeft, ChevronRight, Users, ShieldCheck, ShieldBan, Send,
+  Clock, Leaf, MoreVertical, Flag, X, Check, ChevronLeft, ChevronRight, Users, ShieldCheck, ShieldBan, Send, ArrowRight, Sparkles,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 
@@ -92,6 +92,24 @@ const OFFER_TYPE_LABELS: Record<string, string> = {
   activite: "Activité", restauration: "Restauration", hebergement: "Hébergement", autre: "Autre",
 };
 
+const OFFER_TYPES = [
+  { value: "eco_tour",  label: "Éco-Tour",  icon: "hiking",         gradient: "from-emerald-500 to-teal-400" },
+  { value: "activity",  label: "Activité",  icon: "sports",         gradient: "from-orange-500 to-amber-400" },
+  { value: "workshop",  label: "Atelier",   icon: "school",         gradient: "from-violet-500 to-purple-400" },
+  { value: "transfer",  label: "Transfert", icon: "directions_car", gradient: "from-blue-500 to-cyan-400" },
+  { value: "sejour",    label: "Séjour",    icon: "hotel",          gradient: "from-blue-500 to-cyan-400" },
+  { value: "circuit",   label: "Circuit",   icon: "route",          gradient: "from-indigo-500 to-blue-400" },
+  { value: "autre",     label: "Autre",     icon: "category",       gradient: "from-slate-400 to-slate-500" },
+];
+
+function getOfferSustainabilityLevel(score: number) {
+  if (score >= 86) return { label: "Offre Ambassadrice Éco Voyage", color: "text-primary",      emoji: "⭐" };
+  if (score >= 71) return { label: "Offre Éco-Responsable",         color: "text-emerald-600", emoji: "🌿" };
+  if (score >= 51) return { label: "Offre Engagée",                 color: "text-teal-600",    emoji: "🤝" };
+  if (score >= 31) return { label: "Offre Sensibilisée",            color: "text-blue-600",    emoji: "💡" };
+  return              { label: "Offre Conventionnelle",              color: "text-slate-500",   emoji: "📋" };
+}
+
 const REPORT_REASONS = ["Contenu inapproprié", "Faux profil", "Harcèlement", "Informations trompeuses", "Autre"];
 
 function scoreColor(score: number) {
@@ -111,26 +129,61 @@ function scoreLabel(score: number | null) {
 
 // ─── OfferCard ────────────────────────────────────────────────────────────────
 
-function OfferRow({ offer, onClick }: { offer: Offer; onClick: () => void }) {
-  const img = offer.images?.[0];
+function OfferCard({ offer, onClick }: { offer: Offer; onClick: () => void }) {
+  const coverImg = offer.images?.[0];
+  const typeData = OFFER_TYPES.find((t) => t.value === offer.offer_type)
+    ?? { label: OFFER_TYPE_LABELS[offer.offer_type ?? ""] ?? "Offre", icon: "category", gradient: "from-slate-400 to-slate-500" };
   return (
-    <div onClick={onClick} className="flex gap-4 p-4 hover:bg-slate-50 rounded-2xl transition-colors cursor-pointer">
-      <div className={`w-20 h-20 rounded-xl overflow-hidden shrink-0 flex items-center justify-center ${!img ? "bg-gradient-to-br from-emerald-400 to-teal-300" : ""}`}>
-        {img ? <img src={img} alt={offer.title} className="w-full h-full object-cover" /> : <span className="material-symbols-outlined text-white/70" style={{ fontSize: 32 }}>hiking</span>}
+    <div onClick={onClick} className="flex flex-col lg:flex-row cursor-pointer">
+      <div className="lg:w-2/5 relative min-h-[200px] bg-slate-50 flex items-center justify-center overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-100">
+        {coverImg ? (
+          <img src={coverImg} alt={offer.title} className="absolute inset-0 w-full h-full object-cover" />
+        ) : (
+          <>
+            <div className={`absolute inset-0 bg-gradient-to-br ${typeData.gradient} opacity-90`} />
+            <span className="material-symbols-outlined text-white/40 relative z-10" style={{ fontSize: 100 }}>{typeData.icon}</span>
+          </>
+        )}
+        {offer.price !== null && (
+          <div className="absolute bottom-3 right-3 bg-white/95 backdrop-blur-sm px-3.5 py-1.5 rounded-xl shadow border border-slate-100 text-right">
+            <span className="text-primary font-extrabold text-lg tracking-tight">{offer.price} DT</span>
+            {offer.duration && <span className="text-slate-400 text-[10px] font-bold block leading-none">/{offer.duration}</span>}
+          </div>
+        )}
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
-          {offer.offer_type && (
-            <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
-              {OFFER_TYPE_LABELS[offer.offer_type] ?? offer.offer_type}
+      <div className="lg:w-3/5 p-6 flex flex-col justify-between">
+        <div>
+          <h3 className="text-lg font-extrabold text-slate-800 tracking-tight leading-tight mb-2">{offer.title}</h3>
+          {offer.description && <p className="text-slate-500 text-sm leading-relaxed mb-4 line-clamp-3">{offer.description}</p>}
+          <div className="flex flex-wrap gap-2.5 mb-4">
+            <span className="bg-emerald-50 text-emerald-600 border border-emerald-100/60 rounded-xl px-3 py-1 text-[11px] font-extrabold tracking-wider flex items-center gap-1 uppercase">
+              <Sparkles size={11} className="text-emerald-500 shrink-0" />{typeData.label}
             </span>
+            {offer.region && (
+              <span className="bg-slate-50 text-slate-500 border border-slate-100 rounded-xl px-3 py-1 text-[11px] font-bold flex items-center gap-1">
+                <MapPin size={10} className="text-primary" />{offer.region}
+              </span>
+            )}
+          </div>
+          {offer.sustainability_score !== null && (
+            <div className="mb-1">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Durabilité</span>
+                <span className="text-[10px] font-black text-primary">{offer.sustainability_score}/100</span>
+              </div>
+              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${offer.sustainability_score}%` }} />
+              </div>
+              <span className={`mt-1 inline-block text-[10px] font-bold ${getOfferSustainabilityLevel(offer.sustainability_score).color}`}>
+                {getOfferSustainabilityLevel(offer.sustainability_score).emoji} {getOfferSustainabilityLevel(offer.sustainability_score).label}
+              </span>
+            </div>
           )}
         </div>
-        <h4 className="font-extrabold text-slate-800 text-sm line-clamp-1 mb-1">{offer.title}</h4>
-        <div className="flex items-center gap-3 text-xs text-slate-400 font-medium flex-wrap">
-          {offer.region && <span className="flex items-center gap-1"><MapPin size={10} className="text-primary" />{offer.region}</span>}
-          {offer.duration && <span className="flex items-center gap-1"><Clock size={10} />{offer.duration}</span>}
-          {offer.price !== null && <span className="font-black text-primary">{offer.price} DT</span>}
+        <div className="flex items-center justify-end border-t border-slate-50 pt-4 mt-3">
+          <span className="text-primary font-extrabold text-xs inline-flex items-center gap-1">
+            Voir les détails <ArrowRight size={14} strokeWidth={2.5} />
+          </span>
         </div>
       </div>
     </div>
@@ -430,11 +483,11 @@ export default function PublicGuideProfile() {
               {profile.offers.length === 0 ? (
                 <div className="py-16 text-center"><Leaf size={40} className="text-slate-200 mx-auto mb-3" /><p className="text-slate-400 font-semibold text-sm">Aucune offre pour l'instant.</p></div>
               ) : (
-                <div className="divide-y divide-slate-50">
+                <div className="p-4 space-y-4">
                   {profile.offers.map((o) => (
                     <div key={o.id} ref={(el) => { offerRefs.current[o.id] = el; }}
-                      className={highlightedOfferId === o.id ? "ring-2 ring-primary ring-offset-2 bg-primary/5 rounded-2xl" : ""}>
-                      <OfferRow offer={o} onClick={() => { setSelectedOffer(o); setSliderIdx(0); }} />
+                      className={`bg-white rounded-3xl border shadow-sm overflow-hidden hover:shadow-md transition-shadow ${highlightedOfferId === o.id ? "border-primary ring-2 ring-primary ring-offset-2" : "border-slate-100"}`}>
+                      <OfferCard offer={o} onClick={() => { setSelectedOffer(o); setSliderIdx(0); }} />
                       <PubInteractions
                         pubId={o.id}
                         token={token}

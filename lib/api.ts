@@ -26,7 +26,10 @@ export async function apiFetch<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const makeRequest = (token?: string) => {
+  const makeRequest = (tokenOverride?: string) => {
+    const token =
+      tokenOverride ??
+      (typeof window !== "undefined" ? localStorage.getItem("access_token") : null);
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       ...(options.headers as Record<string, string> || {}),

@@ -5,11 +5,12 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   MapPin, Leaf, ArrowLeft, Globe, UserCheck, UserPlus,
   Clock, Check, X, Quote, Mountain, MoreVertical, Send,
-  UserMinus, ShieldBan, Flag, ChevronLeft, ChevronRight,
+  UserMinus, ShieldBan, Flag, ChevronLeft, ChevronRight, ArrowRight,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { apiFetch } from "@/lib/api";
 import PubInteractions from "@/components/PubInteractions";
+import PlaceContributions, { type TopPhotoData, type TopDescData } from "@/components/PlaceContributions";
 
 const MapView = dynamic(() => import("@/components/map/MapView"), {
   ssr: false,
@@ -112,38 +113,76 @@ function formatDate(d: string) {
 
 // ─── PubRow ───────────────────────────────────────────────────────────────────
 
-function PubRow({ pub }: { pub: Publication }) {
+function PubRow({ pub, topPhoto, topDesc }: { pub: Publication; topPhoto?: TopPhotoData | null; topDesc?: TopDescData | null }) {
   const isExp = pub.type === "experience";
-  const img = pub.images?.find((s) => s.startsWith("http"));
+  const cover = pub.images?.find((s) => s.startsWith("http"));
+  const authorInitials = (name: string) => name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
 
   return (
-    <div className="flex gap-4 p-4 hover:bg-slate-50 rounded-2xl transition-colors group">
-      {/* Thumbnail */}
-      <div className={`w-20 h-20 rounded-xl overflow-hidden shrink-0 flex items-center justify-center ${!img ? (isExp ? "bg-gradient-to-br from-teal-400 to-emerald-300" : "bg-gradient-to-br from-blue-400 to-cyan-300") : ""}`}>
-        {img
-          ? <img src={img} alt={pub.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-          : <span className="material-symbols-outlined text-white/70" style={{ fontSize: 32 }}>{isExp ? "hiking" : "location_on"}</span>
-        }
+    <div className="flex flex-col lg:flex-row overflow-hidden rounded-t-3xl">
+      {/* Cover image */}
+      <div className="lg:w-2/5 relative min-h-[180px] bg-slate-50 flex items-center justify-center overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-100">
+        {cover ? (
+          <img src={cover} alt={pub.title} className="absolute inset-0 w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
+        ) : (
+          <>
+            <div className={`absolute inset-0 opacity-85 ${isExp ? "bg-gradient-to-br from-teal-500 to-emerald-400" : "bg-gradient-to-br from-blue-500 to-cyan-400"}`} />
+            <span className="material-symbols-outlined text-white/35 relative z-10" style={{ fontSize: 90 }}>
+              {isExp ? "hiking" : "location_on"}
+            </span>
+          </>
+        )}
+        <div className="absolute top-3 left-3 z-10 text-[10px] font-black tracking-widest uppercase px-3 py-1 rounded-xl shadow border bg-white/90 text-slate-700 border-white/40">
+          {isExp ? "Expérience" : "Lieu"}
+        </div>
+        {pub.type === "place" && cover && (
+          <span className="absolute bottom-3 left-3 z-10 text-[9px] font-black uppercase tracking-wide bg-white/90 text-slate-700 px-2 py-0.5 rounded-full shadow-sm border border-white/40">
+            Officiel
+          </span>
+        )}
+        {pub.type === "place" && topPhoto && (() => {
+          const descAuthor = topDesc?.author ?? null;
+          const showDescAuthor = descAuthor && descAuthor.user_id !== topPhoto.author.user_id;
+          return (
+            <div className="absolute bottom-3 right-3 z-10 flex items-center gap-0.5 bg-black/40 backdrop-blur-sm px-2 py-1 rounded-full">
+              <div className="w-5 h-5 rounded-full overflow-hidden border border-white/60 bg-emerald-100 shrink-0 flex items-center justify-center">
+                {topPhoto.author.photo
+                  ? <img src={topPhoto.author.photo} alt="" className="w-full h-full object-cover" />
+                  : <span className="text-[7px] font-black text-emerald-700">{authorInitials(topPhoto.author.full_name)}</span>}
+              </div>
+              {showDescAuthor && (
+                <div className="w-5 h-5 rounded-full overflow-hidden border border-white/60 bg-emerald-100 shrink-0 flex items-center justify-center -ml-1.5">
+                  {descAuthor.photo
+                    ? <img src={descAuthor.photo} alt="" className="w-full h-full object-cover" />
+                    : <span className="text-[7px] font-black text-emerald-700">{authorInitials(descAuthor.full_name)}</span>}
+                </div>
+              )}
+              <span className="text-[9px] font-bold text-white ml-0.5">+photo</span>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Content */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
-          <span className={`text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full ${isExp ? "bg-teal-50 text-teal-700" : "bg-blue-50 text-blue-700"}`}>
-            {isExp ? "Expérience" : "Lieu"}
-          </span>
-          <span className="text-[11px] text-slate-400 font-medium">{formatDate(pub.created_at)}</span>
+      <div className="lg:w-3/5 p-6 flex flex-col justify-between">
+        <div>
+          <h3 className="text-lg font-extrabold text-slate-800 tracking-tight leading-tight mb-1">{pub.title}</h3>
+          {(pub.place_name || pub.region) && (
+            <div className="flex items-center gap-1 text-slate-500 text-xs font-semibold mb-3">
+              <MapPin size={11} className="text-primary shrink-0" />
+              {[pub.place_name, pub.region].filter(Boolean).join(", ")}
+            </div>
+          )}
+          {pub.description && (
+            <p className="text-slate-500 text-sm leading-relaxed line-clamp-3">{pub.description}</p>
+          )}
         </div>
-        <h4 className="font-extrabold text-slate-800 text-sm leading-snug mb-1 line-clamp-1">{pub.title}</h4>
-        {(pub.place_name || pub.region) && (
-          <div className="flex items-center gap-1 text-xs text-slate-400 font-medium mb-1">
-            <MapPin size={10} className="text-primary shrink-0" />
-            {[pub.place_name, pub.region].filter(Boolean).join(" — ")}
-          </div>
-        )}
-        {pub.description && (
-          <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">{pub.description}</p>
-        )}
+        <div className="flex items-center justify-between border-t border-slate-50 pt-4 mt-4">
+          <p className="text-[11px] font-bold text-slate-400">{formatDate(pub.created_at)}</p>
+          <span className="text-primary font-extrabold text-xs inline-flex items-center gap-1 hover:translate-x-1 transition-transform duration-200">
+            <span>Voir les détails</span><ArrowRight size={14} strokeWidth={2.5} />
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -180,6 +219,9 @@ export default function PublicEcoTravelerProfile() {
   const [theirFriends, setTheirFriends] = useState<SocialUser[]>([]);
   const [myFriendIds,  setMyFriendIds]  = useState<Set<string>>(new Set());
   const [viewerId,     setViewerId]     = useState("");
+  const [contribCounts, setContribCounts] = useState<Record<string, number>>({});
+  const [topPhotos,     setTopPhotos]     = useState<Record<string, TopPhotoData | null>>({});
+  const [topDescs,      setTopDescs]      = useState<Record<string, TopDescData  | null>>({});
   const [showFriendsModal, setShowFriendsModal] = useState(false);
   const [isFollower, setIsFollower] = useState(false);
   const pubRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -344,11 +386,11 @@ export default function PublicEcoTravelerProfile() {
       </div>
 
       {/* ── Main layout ── */}
-      <div className="max-w-5xl mx-auto px-4 md:px-8 -mt-20 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="max-w-6xl mx-auto px-4 md:px-8 -mt-20 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
           {/* ── LEFT: Profile card ── */}
-          <div className="lg:col-span-1 space-y-4">
+          <div className="lg:col-span-4 space-y-4">
 
             <div className="bg-white rounded-3xl shadow-sm border border-slate-100">
               {/* Avatar */}
@@ -524,7 +566,7 @@ export default function PublicEcoTravelerProfile() {
           </div>
 
           {/* ── RIGHT: Publications ── */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-8">
             <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
               <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between gap-4 flex-wrap">
                 <div>
@@ -561,17 +603,17 @@ export default function PublicEcoTravelerProfile() {
                   <p className="text-slate-400 font-medium text-sm">Aucune publication dans cette catégorie.</p>
                 </div>
               ) : (
-                <div className="divide-y divide-slate-50">
+                <div className="space-y-4">
                   {visiblePubs.map((pub) => {
                     const isHighlighted = pub.id === highlightedPubId;
                     return (
                       <div
                         key={pub.id}
                         ref={(el) => { pubRefs.current[pub.id] = el; }}
-                        className={`rounded-2xl transition-all duration-700 ${isHighlighted ? "ring-2 ring-primary ring-offset-2 bg-primary/5" : ""}`}
+                        className={`bg-white rounded-3xl border border-slate-100/90 shadow-sm hover:shadow-md transition-all duration-300 ${isHighlighted ? "ring-2 ring-primary ring-offset-2" : ""}`}
                       >
                         <div onClick={() => { setSelectedPub(pub); setSliderIdx(0); }} className="cursor-pointer">
-                          <PubRow pub={pub} />
+                          <PubRow pub={pub} topPhoto={topPhotos[pub.id]} topDesc={topDescs[pub.id]} />
                         </div>
                         <PubInteractions
                           pubId={pub.id}
@@ -579,6 +621,29 @@ export default function PublicEcoTravelerProfile() {
                           viewerId={viewerId}
                           shareUrl={typeof window !== "undefined" ? `${window.location.origin}/profile/ecovoyageur/${userId}?pub=${pub.id}` : `/profile/ecovoyageur/${userId}?pub=${pub.id}`}
                           pubTitle={pub.title}
+                          contributionsCount={contribCounts[pub.id]}
+                          contributionsContent={pub.type === "place" ? (
+                            <PlaceContributions
+                              publicationId={pub.id}
+                              publisherId={userId}
+                              onCountLoaded={(n) => setContribCounts((prev) => {
+                                if (prev[pub.id] === n) return prev;
+                                return { ...prev, [pub.id]: n };
+                              })}
+                              onTopPhotoLoaded={(data) => setTopPhotos((prev) => {
+                                const prevUrl = prev[pub.id]?.images[0] ?? null;
+                                const newUrl = data?.images[0] ?? null;
+                                if (prevUrl === newUrl) return prev;
+                                return { ...prev, [pub.id]: data };
+                              })}
+                              onTopDescLoaded={(data) => setTopDescs((prev) => {
+                                const prevTxt = prev[pub.id]?.content ?? null;
+                                const newTxt = data?.content ?? null;
+                                if (prevTxt === newTxt) return prev;
+                                return { ...prev, [pub.id]: data };
+                              })}
+                            />
+                          ) : undefined}
                         />
                       </div>
                     );
@@ -676,7 +741,23 @@ export default function PublicEcoTravelerProfile() {
       {/* ── Publication detail modal ── */}
       {selectedPub && (() => {
         const isExp = selectedPub.type === "experience";
-        const imgs = selectedPub.images?.filter((s) => s.startsWith("http")) ?? [];
+        const officialImgs = selectedPub.images?.filter((s) => s.startsWith("http")) ?? [];
+        const communityItems = selectedPub.type === "place" ? (topPhotos[selectedPub.id]?.items ?? []) : [];
+        const topDesc = selectedPub.type === "place" ? topDescs[selectedPub.id] : null;
+        const authorInitM = (name: string) => name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
+        const getProfilePath = (userId: string, role: string) => {
+          if (role === "guide") return `/profile/guide/${userId}`;
+          if (role === "project_owner") return `/profile/project-owner/${userId}`;
+          return `/profile/ecovoyageur/${userId}`;
+        };
+
+        type Slide = { url: string; tag: "officiel" | "communauté"; authorPhoto?: string | null; authorName?: string; authorUserId?: string; authorRole?: string };
+        const slides: Slide[] = [
+          ...officialImgs.map((url) => ({ url, tag: "officiel" as const })),
+          ...communityItems.map((item) => ({ url: item.url, tag: "communauté" as const, authorPhoto: item.author.photo, authorName: item.author.full_name, authorUserId: item.author.user_id, authorRole: item.author.role })),
+        ];
+        const safeIdx = Math.min(sliderIdx, Math.max(slides.length - 1, 0));
+
         return (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
             onClick={() => setSelectedPub(null)}>
@@ -684,31 +765,57 @@ export default function PublicEcoTravelerProfile() {
               onClick={(e) => e.stopPropagation()}>
 
               {/* Image slider */}
-              {imgs.length > 0 ? (
+              {slides.length > 0 ? (
                 <div className="relative h-64 shrink-0 overflow-hidden rounded-t-3xl bg-slate-900">
                   <div className="absolute inset-0 bg-cover bg-center transition-all duration-500"
-                    style={{ backgroundImage: `url('${imgs[sliderIdx]}')` }} />
+                    style={{ backgroundImage: `url('${slides[safeIdx].url}')` }} />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-                  {imgs.length > 1 && (
+                  {/* Slide badge */}
+                  {slides[safeIdx].tag === "officiel" ? (
+                    <span className="absolute bottom-3 left-3 text-[10px] font-black uppercase tracking-wide bg-white/90 text-slate-700 px-2.5 py-1 rounded-full shadow border border-white/40">
+                      Officiel
+                    </span>
+                  ) : (
                     <>
-                      <button onClick={() => setSliderIdx((i) => (i - 1 + imgs.length) % imgs.length)}
+                      <span className="absolute bottom-3 left-3 text-[10px] font-black uppercase tracking-wide bg-emerald-500/90 text-white px-2.5 py-1 rounded-full shadow">
+                        Communauté
+                      </span>
+                      {slides[safeIdx].authorName && (
+                        <button
+                          type="button"
+                          onClick={() => slides[safeIdx].authorUserId && slides[safeIdx].authorRole && router.push(getProfilePath(slides[safeIdx].authorUserId!, slides[safeIdx].authorRole!))}
+                          className="absolute top-3 right-3 flex items-center gap-1.5 bg-black/40 backdrop-blur-sm px-2 py-1 rounded-full hover:bg-black/60 transition-colors cursor-pointer"
+                        >
+                          <div className="w-6 h-6 rounded-full overflow-hidden border border-white/60 bg-emerald-100 shrink-0 flex items-center justify-center">
+                            {slides[safeIdx].authorPhoto
+                              ? <img src={slides[safeIdx].authorPhoto!} alt="" className="w-full h-full object-cover" />
+                              : <span className="text-[7px] font-black text-emerald-700">{authorInitM(slides[safeIdx].authorName ?? "")}</span>}
+                          </div>
+                          <span className="text-[10px] font-bold text-white">{slides[safeIdx].authorName}</span>
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {slides.length > 1 && (
+                    <>
+                      <button onClick={() => setSliderIdx((i) => (i - 1 + slides.length) % slides.length)}
                         className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70">
                         <ChevronLeft size={18} />
                       </button>
-                      <button onClick={() => setSliderIdx((i) => (i + 1) % imgs.length)}
+                      <button onClick={() => setSliderIdx((i) => (i + 1) % slides.length)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70">
                         <ChevronRight size={18} />
                       </button>
                       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-                        {imgs.map((_, i) => (
+                        {slides.map((_, i) => (
                           <button key={i} onClick={() => setSliderIdx(i)}
-                            className={`w-2 h-2 rounded-full transition-all ${i === sliderIdx ? "bg-white scale-125" : "bg-white/50"}`} />
+                            className={`w-2 h-2 rounded-full transition-all ${i === safeIdx ? "bg-white scale-125" : "bg-white/50"}`} />
                         ))}
                       </div>
                     </>
                   )}
                   <button onClick={() => setSelectedPub(null)}
-                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70">
+                    className="absolute top-3 left-3 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70">
                     <X size={16} />
                   </button>
                 </div>
@@ -742,10 +849,35 @@ export default function PublicEcoTravelerProfile() {
                   address={isExp ? (selectedPub.region ?? "") : [selectedPub.place_name, selectedPub.region].filter(Boolean).join(", ")}
                 />
 
+                {/* Description officielle */}
                 {selectedPub.description && (
                   <div>
                     <p className="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1.5">{isExp ? "Récit" : "Description"}</p>
                     <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{selectedPub.description}</p>
+                  </div>
+                )}
+
+                {/* Description communauté gagnante */}
+                {topDesc && (
+                  <div className="border border-emerald-100 rounded-2xl p-4 bg-emerald-50/50">
+                    <div className="flex items-center gap-2 mb-2">
+                      <button
+                        type="button"
+                        onClick={() => router.push(getProfilePath(topDesc.author.user_id, topDesc.author.role))}
+                        className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+                      >
+                        <div className="w-6 h-6 rounded-full overflow-hidden border-2 border-white shadow-sm bg-emerald-100 shrink-0 flex items-center justify-center">
+                          {topDesc.author.photo
+                            ? <img src={topDesc.author.photo} alt="" className="w-full h-full object-cover" />
+                            : <span className="text-[7px] font-black text-emerald-700">{authorInitM(topDesc.author.full_name)}</span>}
+                        </div>
+                        <span className="text-[11px] font-bold text-emerald-700">{topDesc.author.full_name}</span>
+                      </button>
+                      <span className="ml-auto text-[9px] font-black uppercase tracking-wide bg-emerald-500 text-white px-2 py-0.5 rounded-full">
+                        Communauté
+                      </span>
+                    </div>
+                    <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{topDesc.content}</p>
                   </div>
                 )}
 
