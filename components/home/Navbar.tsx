@@ -23,7 +23,7 @@ export default function Navbar({
           {isAuth && (
             <Link
               href={backHref}
-              className="hidden sm:flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+              className="hidden sm:flex items-center gap-2 text-sm font-semibold text-black hover:text-primary transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               Retour
@@ -32,7 +32,7 @@ export default function Navbar({
 
           <Link
             href="/"
-            className="flex items-center gap-2 text-slate-900 dark:text-slate-100"
+            className="flex items-center gap-2 text-slate-900"
           >
             <Leaf className="text-primary w-8 h-8" />
             <h2 className="text-xl font-extrabold tracking-tight">Éco-Voyage</h2>
@@ -40,41 +40,35 @@ export default function Navbar({
         </div>
 
         {!isAuth && (
-          <nav className="hidden lg:flex items-center gap-10">
-            <Link
-              href="/destinations"
-              className="text-sm font-semibold hover:text-primary transition-colors"
-            >
+          <nav className="flex items-center gap-6 text-sm font-semibold">
+            <Link href="/explore" className="text-sm font-semibold text-black hover:text-primary transition-colors">
+              Explorer
+            </Link>
+            <Link href="/destinations" className="text-sm font-semibold text-black hover:text-primary transition-colors">
               Destinations
             </Link>
-            <Link
-              href="#"
-              className="text-sm font-semibold hover:text-primary transition-colors"
-            >
+            <Link href="/circuits" className="text-sm font-semibold text-black hover:text-primary transition-colors">
+              Circuits
+            </Link>
+            <Link href="/how-it-works" className="text-sm font-semibold text-black hover:text-primary transition-colors">
               Comment ça marche
             </Link>
-            <Link
-              href="#"
-              className="text-sm font-semibold hover:text-primary transition-colors"
-            >
+            <Link href="/eco-projects" className="text-sm font-semibold text-black hover:text-primary transition-colors">
               Projets Éco
             </Link>
-            <Link
-              href="#"
-              className="text-sm font-semibold hover:text-primary transition-colors"
-            >
-              À propos
+            <Link href="/impact" className="text-sm font-semibold text-black hover:text-primary transition-colors">
+              Impact
             </Link>
           </nav>
         )}
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0">
           <Link
             href="/auth/login"
             className={`hidden sm:flex h-11 items-center justify-center rounded-xl px-5 text-sm font-bold transition-all ${
               currentPage === "login"
-                ? "bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-slate-100"
-                : "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:bg-slate-200"
+                ? "bg-slate-200 text-slate-900"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
             }`}
           >
             Connexion
@@ -82,16 +76,12 @@ export default function Navbar({
 
           <Link
             href="/auth/register"
-            className={`flex h-11 items-center justify-center rounded-xl px-6 text-sm font-bold transition-all ${
-              currentPage === "register"
-                ? "bg-primary text-slate-900 shadow-lg shadow-primary/20"
-                : "bg-primary text-slate-900 shadow-lg shadow-primary/20 hover:scale-105"
-            }`}
+            className="flex h-11 items-center justify-center rounded-xl px-6 text-sm font-bold bg-primary text-white shadow-lg shadow-emerald-500/20 hover:scale-105 transition-all"
           >
             S&apos;inscrire
           </Link>
 
-          <button className="lg:hidden p-2 text-slate-600 dark:text-slate-400">
+          <button className="lg:hidden p-2 text-slate-600">
             <Menu className="w-6 h-6" />
           </button>
         </div>
